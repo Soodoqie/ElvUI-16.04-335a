@@ -1018,6 +1018,7 @@ do
 
 	function S:HandleScrollBar(frame, thumbY, thumbX, template)
 		if type(frame) ~= 'table' or frame.backdrop then return end
+		if type(thumbY) == 'boolean' then thumbY = nil end
 
 		local upButton, downButton = GetButton(frame, upButtons), GetButton(frame, downButtons)
 		local thumb = GetButton(frame, thumbButtons) or (frame.GetThumbTexture and frame:GetThumbTexture())
@@ -1460,7 +1461,7 @@ function S:HandleBlizzardRegions(frame, name, kill, zero)
 end
 
 function S:HandleEditBox(frame, template)
-	if frame.backdrop then return end
+	if type(frame) ~= 'table' or frame.backdrop then return end
 
 	frame:CreateBackdrop(template, nil, nil, nil, nil, nil, nil, nil, true)
 
@@ -1494,6 +1495,7 @@ end
 
 function S:HandleDropDownBox(frame, width, template, old)
 	if type(frame) ~= 'table' then return end
+	if template == 'left' or template == 'right' then template = nil end
 	if not width then
 		width = 155
 	end
@@ -1656,7 +1658,8 @@ do
 	end
 
 	function S:HandleCheckBox(frame, noBackdrop, noReplaceTextures, frameLevel, template)
-		if not frame or frame.IsSkinned then return end
+		if type(frame) ~= 'table' or frame.IsSkinned then return end
+		if type(frameLevel) == 'boolean' then frameLevel = nil end
 
 		frame:StripTextures()
 
@@ -1776,6 +1779,8 @@ function S:ReplaceIconString(text)
 end
 
 function S:HandleIcon(icon, backdrop)
+	if type(icon) ~= 'table' then return end
+	if type(backdrop) == 'table' then backdrop = true end
 	icon:SetTexCoords()
 
 	if backdrop and not icon.backdrop then
@@ -1957,6 +1962,7 @@ do
 end
 
 function S:HandleSliderFrame(frame, template, frameLevel)
+	if type(frame) ~= 'table' then return end
 	local orientation = frame:GetOrientation()
 	local SIZE = 12
 
@@ -2300,6 +2306,72 @@ function S:SkinWidgetContainer(widget)
 	end
 end
 
+function S:HandleColorSwatch(frame, size)
+	if not frame or frame.IsSkinned or frame.isSkinned then return end
+
+	frame:StripTextures()
+	frame:CreateBackdrop('Default')
+	if frame.backdrop then
+		frame.backdrop:SetFrameLevel(frame:GetFrameLevel())
+	end
+
+	if size then
+		frame:Size(size)
+	end
+
+	local normalTexture = frame.GetNormalTexture and frame:GetNormalTexture()
+	if normalTexture then
+		normalTexture:SetTexture(E.media.blankTex)
+		if frame.backdrop then normalTexture:SetInside(frame.backdrop) end
+	end
+
+	frame.IsSkinned = true
+	frame.isSkinned = true
+end
+
+function S:HandleCollapseExpandButton(button, defaultState, useFontString, xOffset, yOffset)
+	if not button or button.IsSkinned or button.isSkinned then return end
+	if S.HandleCollapseTexture then
+		local tex = button.GetNormalTexture and button:GetNormalTexture()
+		if tex then
+			tex:Size(15)
+			if xOffset or yOffset then
+				tex:ClearAllPoints()
+				tex:Point('LEFT', xOffset or 3, yOffset or 0)
+			end
+		end
+		if button.SetHighlightTexture then
+			button:SetHighlightTexture(E.ClearTexture)
+		end
+		S:HandleCollapseTexture(button, nil, true)
+	end
+	button.IsSkinned = true
+	button.isSkinned = true
+end
+
+function S:SetBackdropHitRect(frame, backdrop, clampRect)
+	if not frame or (_G.InCombatLockdown and _G.InCombatLockdown()) then return end
+	backdrop = backdrop or frame.backdrop
+	if not backdrop then return end
+	local left, right, top, bottom = frame:GetLeft(), frame:GetRight(), frame:GetTop(), frame:GetBottom()
+	local bleft, bright, btop, bbottom = backdrop:GetLeft(), backdrop:GetRight(), backdrop:GetTop(), backdrop:GetBottom()
+	if not (left and right and top and bottom and bleft and bright and btop and bbottom) then return end
+	local l, r, t, b = bleft - left, right - bright, top - btop, bbottom - bottom
+	if frame.SetHitRectInsets then frame:SetHitRectInsets(l, r, t, b) end
+	if clampRect and frame.SetClampRectInsets then frame:SetClampRectInsets(l, -r, -t, b) end
+end
+
+function S:SetUIPanelWindowInfo(frame, name, value, offset)
+	if not frame or not name or (_G.InCombatLockdown and _G.InCombatLockdown()) then return end
+	local attr = 'UIPanelLayout-'..name
+	if attr == 'UIPanelLayout-width' then
+		value = E:Scale(value or (frame.backdrop and frame.backdrop:GetWidth() or frame:GetWidth())) + (offset or 0) + 32
+	end
+	if frame.SetAttribute then
+		frame:SetAttribute(attr, value)
+	end
+end
+
 function S:ADDON_LOADED(_, addonName)
 	if not S.allowBypass[addonName] and not E.Initialized then
 		return
@@ -2308,6 +2380,10 @@ function S:ADDON_LOADED(_, addonName)
 	local object = S.addonsToLoad[addonName]
 	if object then
 		S:CallLoadedAddon(addonName, object)
+	end
+
+	if _G.ElvUI_Compat335 and addonName == 'Blizzard_BattlefieldMinimap' and S.addonsToLoad.Blizzard_BattlefieldMap then
+		S:CallLoadedAddon('Blizzard_BattlefieldMap', S.addonsToLoad.Blizzard_BattlefieldMap)
 	end
 end
 
@@ -2432,6 +2508,11 @@ function S:Initialize()
 		local isLoaded, isFinished = IsAddOnLoaded(addonName)
 		if isLoaded and isFinished then
 			S:CallLoadedAddon(addonName, object)
+		elseif _G.ElvUI_Compat335 and addonName == 'Blizzard_BattlefieldMap' then
+			local bmLoaded, bmFinished = IsAddOnLoaded('Blizzard_BattlefieldMinimap')
+			if bmLoaded and bmFinished then
+				S:CallLoadedAddon(addonName, object)
+			end
 		end
 	end
 

@@ -50,11 +50,21 @@ local menuList = {
 	{text = _G.CHARACTER_BUTTON, microOffset = 'CharacterMicroButton', func = function() _G.ToggleCharacter('PaperDollFrame') end },
 	{text = E.Modern and _G.SPELLBOOK or _G.SPELLBOOK_ABILITIES_BUTTON, microOffset = 'SpellbookMicroButton', func = function() if PlayerSpellsUtil then PlayerSpellsUtil.ToggleSpellBookFrame() else ToggleFrame(_G.SpellBookFrame) end end },
 	{text = _G.TIMEMANAGER_TITLE, func = function() ToggleFrame(_G.TimeManagerFrame) end, icon = 134376, cropIcon = E.Modern and 5 or 1 }, -- Interface\ICONS\INV_Misc_PocketWatch_01
-	{text = _G.CHAT_CHANNELS, func = function() _G.ToggleChannelFrame() end, icon = 2056011, cropIcon = E.Modern and 5 or 1 }, -- Interface\ICONS\UI_Chat
+	{text = _G.CHAT_CHANNELS, func = function() if _G.ToggleChannelFrame then _G.ToggleChannelFrame() elseif _G.ToggleFriendsFrame then _G.ToggleFriendsFrame(4) end end, icon = 2056011, cropIcon = E.Modern and 5 or 1 }, -- Interface\ICONS\UI_Chat
 	{text = _G.SOCIAL_BUTTON, func = function() _G.ToggleFriendsFrame() end, icon = 796351, cropIcon = 10 }, -- Interface\FriendsFrame\Battlenet-BattlenetIcon
 	{text = _G.TALENTS_BUTTON, microOffset = 'TalentMicroButton', func = function() if PlayerSpellsUtil then PlayerSpellsUtil.ToggleClassTalentFrame() else _G.ToggleTalentFrame() end end },
-	{text = _G.GUILD, microOffset = 'GuildMicroButton', func = function() _G.ToggleGuildFrame() end },
+	{text = _G.GUILD, microOffset = 'GuildMicroButton', func = function() if _G.ToggleGuildFrame then _G.ToggleGuildFrame() elseif _G.ToggleFriendsFrame then _G.ToggleFriendsFrame(3) end end },
 }
+
+if _G.ElvUI_Compat335 then
+	tinsert(menuList, {text = L["Farm Mode"] or 'Режим фарма', func = function() if E.FarmMode then E:FarmMode() end end })
+	if _G.BATTLEFIELD_MINIMAP then
+		tinsert(menuList, {text = _G.BATTLEFIELD_MINIMAP, func = function() if _G.ToggleBattlefieldMinimap then _G.ToggleBattlefieldMinimap() end end })
+	end
+	if _G.LOOKING_FOR_RAID then
+		tinsert(menuList, {text = _G.LOOKING_FOR_RAID, func = function() if _G.ToggleLFRParentFrame then _G.ToggleLFRParentFrame() end end })
+	end
+end
 
 if (E.Wrath or E.Mists) and E.mylevel >= _G.SHOW_PVP_LEVEL then
 	tinsert(menuList, {text = _G.PLAYER_V_PLAYER, microOffset = 'PVPMicroButton', func = function() _G.TogglePVPFrame() end, })
@@ -943,8 +953,62 @@ function M:Initialize()
 		M:SetupHybridMinimap()
 	end
 
+	if _G.ElvUI_Compat335 then
+		M:CreateFarmModeMap()
+	end
+
 	M:HideElements()
 	M:UpdateSettings()
+end
+
+function M:CreateFarmModeMap()
+	if M.farmModeMap or not _G.ElvUI_Compat335 then return end
+
+	local fm = CreateFrame('Minimap', 'FarmModeMap', E.UIParent)
+	fm:Size(350)
+	fm:Point('CENTER', E.UIParent, 'CENTER', 0, 120)
+	fm:SetFrameStrata('LOW')
+	fm:CreateBackdrop()
+	fm:EnableMouseWheel(true)
+	fm:SetScript('OnMouseWheel', M.Minimap_OnMouseWheel)
+	fm:SetScript('OnMouseUp', function(self, btn)
+		if btn == 'MiddleButton' then
+			E:FarmMode()
+		elseif M.Minimap_OnMouseUp then
+			M.Minimap_OnMouseUp(self, btn)
+		end
+	end)
+	fm:Hide()
+
+	E:CreateMover(fm, 'FarmModeMover', L["Farm Mode"] or 'Режим фарма', nil, nil, nil, 'ALL,GENERAL')
+	M.farmModeMap = fm
+end
+
+function E:FarmMode(msg)
+	if InCombatLockdown() then
+		E:Print(_G.ERR_NOT_IN_COMBAT or 'Cannot toggle Farm Mode in combat.')
+		return
+	end
+	if not M.farmModeMap then
+		M:CreateFarmModeMap()
+	end
+	local fm = M.farmModeMap
+	if not fm then return end
+
+	local sz = msg and tonumber(msg)
+	if sz and sz >= 100 and sz <= 600 then
+		fm:Size(sz)
+	end
+
+	if fm:IsShown() then
+		fm:Hide()
+		if Minimap then Minimap:Show() end
+		fm.enabled = false
+	else
+		if Minimap then Minimap:Hide() end
+		fm:Show()
+		fm.enabled = true
+	end
 end
 
 E:RegisterModule(M:GetName())

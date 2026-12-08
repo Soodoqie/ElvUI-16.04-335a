@@ -234,4 +234,8 @@ function E:LoadCommands()
 	-- Register Guild Apply Commands
 	E:RegisterChatCommand('guildlist', 'ListGuilds')
 	E:RegisterChatCommand('guildapply', 'ApplyGuilds')
+
+	if _G.ElvUI_Compat335 then
+		E:RegisterChatCommand('farmmode', 'FarmMode')
+	end
 end
