@@ -1,0 +1,54 @@
+<Ui xmlns='http://www.blizzard.com/wow/ui/'>
+	<!-- Virtual XML templates absent in WoW 3.3.5a (Frames natively have SetBackdrop in 3.3.5a) -->
+	<Frame name='BackdropTemplate' virtual='true'/>
+	<Frame name='TooltipBackdropTemplate' virtual='true'/>
+	<Frame name='TitleDragAreaTemplate' virtual='true'/>
+	<Frame name='PingableUnitFrameTemplate' virtual='true'/>
+	<CheckButton name='StanceButtonTemplate' inherits='ShapeshiftButtonTemplate' virtual='true'/>
+	<EditBox name='SearchBoxTemplate' inherits='InputBoxTemplate' autoFocus='false' virtual='true'>
+		<Frames>
+			<Button name='$parentClearButton' hidden='true'>
+				<Size x='17' y='17'/>
+				<Anchors>
+					<Anchor point='RIGHT' x='-3' y='0'/>
+				</Anchors>
+				<Scripts>
+					<OnLoad>
+						self:GetParent().clearButton = self
+					</OnLoad>
+					<OnClick>
+						local editBox = self:GetParent()
+						editBox:SetText('')
+						editBox:ClearFocus()
+						self:Hide()
+					</OnClick>
+				</Scripts>
+			</Button>
+		</Frames>
+		<Layers>
+			<Layer level='ARTWORK'>
+				<FontString name='$parentInstructions' inherits='GameFontDisableSmall' justifyH='LEFT'>
+					<Anchors>
+						<Anchor point='LEFT' x='4' y='0'/>
+					</Anchors>
+				</FontString>
+			</Layer>
+		</Layers>
+		<Scripts>
+			<OnLoad>
+				local n = self:GetName()
+				if n then
+					self.Instructions = _G[n .. 'Instructions']
+					self.Left = _G[n .. 'Left']
+					self.Middle = _G[n .. 'Middle']
+					self.Right = _G[n .. 'Right']
+				end
+			</OnLoad>
+		</Scripts>
+	</EditBox>
+
+	<Script file='Compat335_Core.lua'/>
+	<Script file='Compat335_FileDataIDs.lua'/>
+	<Script file='Compat335_Widgets.lua'/>
+	<Script file='Compat335_API.lua'/>
+</Ui>

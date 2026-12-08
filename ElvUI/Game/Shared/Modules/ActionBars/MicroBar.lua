@@ -505,7 +505,9 @@ function AB:SetupMicroBar()
 		PerformanceBar:SetScale(0.00001)
 	end
 
-	AB:SecureHook('UpdateMicroButtons')
+	if _G.UpdateMicroButtons then
+		AB:SecureHook('UpdateMicroButtons')
+	end
 
 	local microMenu = AB:HasTicketButton()
 	if microMenu then

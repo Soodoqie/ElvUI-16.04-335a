@@ -303,18 +303,19 @@ function M:Initialize()
 	if E.global.general.smallerWorldMap then
 		smallerMapScale = E.global.general.smallerWorldMapScale
 
-		WorldMapFrame.BlackoutFrame.Blackout:SetTexture()
-		WorldMapFrame.BlackoutFrame:EnableMouse(false)
+		if WorldMapFrame.BlackoutFrame then
+			if WorldMapFrame.BlackoutFrame.Blackout then
+				WorldMapFrame.BlackoutFrame.Blackout:SetTexture()
+			end
+			WorldMapFrame.BlackoutFrame:EnableMouse(false)
+		end
 
 		if E.Modern then
 			self:SecureHook(WorldMapFrame, 'Maximize', 'SetLargeWorldMap')
 			self:SecureHook(WorldMapFrame, 'Minimize', 'SetSmallWorldMap')
 			self:SecureHook(WorldMapFrame, 'SynchronizeDisplayState')
 			self:SecureHook(WorldMapFrame, 'UpdateMaximizedSize')
-		else
-			-- Retail does't need this because WorldMapFrame inherits QuestLogOwnerMixin,
-			-- SetDisplayState will call ShowUIPanel on open which leads to hide frames (such as CharacterFrame)
-			-- These two lines are what securely calls a close on other frames when you open the Smaller Map
+		elseif SetUIPanelAttribute then
 			SetUIPanelAttribute(_G.WorldMapFrame, 'area', 'center')
 			SetUIPanelAttribute(_G.WorldMapFrame, 'allowOtherPanels', true)
 		end
@@ -326,7 +327,7 @@ function M:Initialize()
 
 	if E.Modern then -- This lets us control the maps fading function
 		hooksecurefunc(PlayerMovementFrameFader, 'AddDeferredFrame', M.UpdateMapFade)
-	else -- This is to keep cursor correct on non-retail smaller world map
+	elseif WorldMapFrame.ScrollContainer and WorldMapFrame.ScrollContainer.GetCursorPosition then -- This is to keep cursor correct on non-retail smaller world map
 		self:RawHook(WorldMapFrame.ScrollContainer, 'GetCursorPosition', 'GetCursorPosition', true)
 	end
 

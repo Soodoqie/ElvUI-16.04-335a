@@ -47,7 +47,7 @@ local next = next
 
 local _G = _G
 local GetSpellPowerCost = C_Spell.GetSpellPowerCost or GetSpellPowerCost
-local UnitCastingInfo = UnitCastingInfo
+local UnitCastingInfo = (_G.ElvUI_Compat335 and _G.ElvUI_Compat335.UnitCastingInfo) or UnitCastingInfo
 local UnitPowerType = UnitPowerType
 local UnitPowerMax = UnitPowerMax
 

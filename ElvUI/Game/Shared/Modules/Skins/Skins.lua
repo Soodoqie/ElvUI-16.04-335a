@@ -234,6 +234,7 @@ function S:HandleButtonHighlight(frame, r, g, b)
 end
 
 function S:HandleFrame(frame, setBackdrop, template, x1, y1, x2, y2)
+	if type(frame) ~= 'table' then return end
 	local name = frame and frame.GetName and frame:GetName()
 	local insetFrame = name and _G[name..'Inset'] or frame.Inset
 	local portraitFrame = name and _G[name..'Portrait'] or frame.Portrait or frame.portrait
@@ -910,7 +911,7 @@ do
 end
 
 function S:HandleButton(button, strip, isDecline, noStyle, createBackdrop, template, noGlossTex, overrideTex, frameLevel, regionsKill, regionsZero, isFilterButton, filterDirection)
-	if button.IsSkinned then return end
+	if type(button) ~= 'table' or button.IsSkinned then return end
 
 	if button.SetNormalTexture and not overrideTex then button:SetNormalTexture(E.ClearTexture) end
 	if button.SetHighlightTexture then button:SetHighlightTexture(E.ClearTexture) end
@@ -977,10 +978,10 @@ do
 		for _, data in next, buttons do
 			if type(data) == 'string' then
 				local found = GetElement(frame, data)
-				if found then return found end
+				if type(found) == 'table' then return found end
 			else -- has useParent
 				local found = GetElement(frame, data[1], data[2])
-				if found then return found end
+				if type(found) == 'table' then return found end
 			end
 		end
 	end
@@ -1016,7 +1017,7 @@ do
 	local thumbButtons = {'ThumbTexture', 'thumbTexture', 'Thumb'}
 
 	function S:HandleScrollBar(frame, thumbY, thumbX, template)
-		if frame.backdrop then return end
+		if type(frame) ~= 'table' or frame.backdrop then return end
 
 		local upButton, downButton = GetButton(frame, upButtons), GetButton(frame, downButtons)
 		local thumb = GetButton(frame, thumbButtons) or (frame.GetThumbTexture and frame:GetThumbTexture())
@@ -1342,7 +1343,7 @@ do -- Profession Spell Buttons
 end
 
 function S:HandleRotateButton(frame, width, height, noSize)
-	if frame.IsSkinned then return end
+	if type(frame) ~= 'table' or frame.IsSkinned then return end
 
 	if not noSize then
 		frame:Size(width or 24, height or 24)
@@ -1492,6 +1493,7 @@ function S:HandleEditBox(frame, template)
 end
 
 function S:HandleDropDownBox(frame, width, template, old)
+	if type(frame) ~= 'table' then return end
 	if not width then
 		width = 155
 	end
@@ -1843,7 +1845,7 @@ do
 	end
 
 	function S:HandleCloseButton(f, point, x, y)
-		if f.IsSkinned then return end
+		if type(f) ~= 'table' or f.IsSkinned then return end
 
 		f:StripTextures()
 
@@ -1866,7 +1868,7 @@ do
 	end
 
 	function S:HandleNextPrevButton(btn, arrowDir, color, noBackdrop, stripTexts, frameLevel, buttonSize)
-		if btn.IsSkinned then return end
+		if type(btn) ~= 'table' or btn.IsSkinned then return end
 
 		if not arrowDir then
 			arrowDir = 'down'

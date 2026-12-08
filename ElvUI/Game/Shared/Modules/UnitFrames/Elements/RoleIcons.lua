@@ -4,7 +4,7 @@ local UF = E:GetModule('UnitFrames')
 local random = random
 local UnitExists = UnitExists
 local UnitAffectingCombat = UnitAffectingCombat
-local UnitGroupRolesAssigned = UnitGroupRolesAssigned
+local UnitGroupRolesAssigned = (_G.ElvUI_Compat335 and _G.ElvUI_Compat335.UnitGroupRolesAssigned) or UnitGroupRolesAssigned
 
 function UF:Construct_RoleIcon(frame)
 	local tex = frame.RaisedElementParent.TextureParent:CreateTexture(nil, 'ARTWORK')

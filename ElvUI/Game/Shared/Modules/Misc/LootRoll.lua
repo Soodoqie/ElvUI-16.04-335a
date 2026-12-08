@@ -522,7 +522,9 @@ function M:UpdateLootRollFrames()
 		bar:Size(db.width, db.height)
 
 		bar.status:SetStatusBarTexture(texture)
-		bar.status.backdrop.Center:SetTexture(db.statusBarBGTexture and E.media.normTex or E.media.blankTex)
+		if bar.status.backdrop and bar.status.backdrop.Center then
+			bar.status.backdrop.Center:SetTexture(db.statusBarBGTexture and E.media.normTex or E.media.blankTex)
+		end
 
 		bar.button:ClearAllPoints()
 		bar.button:Point('RIGHT', bar, 'LEFT', -E.Border, 0)
@@ -582,6 +584,7 @@ function M:UpdateLootRollFrames()
 end
 
 function M:PositionGroupLootContainer() -- used by PostAlertMove and AlertFrame post hooks GroupLootContainer_Update
+	if not _G.GroupLootContainer then return end
 	local _, anchor, position, point, xOffset, yOffset = BL:GetAlertAnchors()
 
 	_G.GroupLootContainer:ClearAllPoints()

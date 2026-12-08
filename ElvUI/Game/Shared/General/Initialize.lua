@@ -740,7 +740,7 @@ function E:OnInitialize()
 
 	local playerGUID = UnitGUID('player')
 	local _, serverID = strsplit('-', playerGUID)
-	E.serverID = tonumber(serverID)
+	E.serverID = tonumber(serverID) or 0
 	E.myguid = playerGUID
 
 	E:DisableAddons()

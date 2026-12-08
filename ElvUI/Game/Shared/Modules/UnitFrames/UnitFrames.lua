@@ -1726,9 +1726,10 @@ do
 	local SetFrameUnit = {}
 	local SetFrameHidden = {}
 	local DisabledElements = {}
-	local AllowedFuncs = {
-		[_G.DefaultCompactUnitFrameSetup] = true
-	}
+	local AllowedFuncs = {}
+	if _G.DefaultCompactUnitFrameSetup then
+		AllowedFuncs[_G.DefaultCompactUnitFrameSetup] = true
+	end
 
 	local function FrameShow(frame)
 		frame:Hide()

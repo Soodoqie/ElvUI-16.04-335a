@@ -911,7 +911,9 @@ function E:Config_CreateFrame(info, frame, unskinned, frameType, ...)
 		element:SetScript('OnEscapePressed', info.clear)
 		element:SetScript('OnEditFocusLost', info.focusLost)
 		element:SetScript('OnEditFocusGained', info.focusGained)
-		element.clearButton:HookScript('OnClick', info.clear)
+		if element.clearButton then
+			element.clearButton:HookScript('OnClick', info.clear)
+		end
 
 		element:Size(220, 22)
 	end

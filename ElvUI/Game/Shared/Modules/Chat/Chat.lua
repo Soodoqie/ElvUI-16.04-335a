@@ -1225,7 +1225,17 @@ end
 
 function CH:GetTab(chat)
 	if not chat.tab then
-		chat.tab = _G[format('ChatFrame%sTab', chat:GetID())]
+		local id = chat:GetID()
+		local tab = _G[format('ChatFrame%sTab', id)]
+		if not tab and chat.GetName then
+			local n = chat:GetName()
+			if n then tab = _G[n..'Tab'] end
+		end
+		if tab and not tab.Text then
+			local tn = tab.GetName and tab:GetName()
+			tab.Text = (tn and _G[tn..'Text']) or (tab.GetFontString and tab:GetFontString())
+		end
+		chat.tab = tab
 	end
 
 	return chat.tab
@@ -2673,7 +2683,9 @@ do
 		hl:SetVertexColor(unpack(E.media.rgbvaluecolor))
 		hl:SetRotation(S.ArrowRotation.down)
 
-		btn.list:SetTemplate('Transparent')
+		if btn.list then
+			btn.list:SetTemplate('Transparent')
+		end
 	end
 end
 
@@ -2710,13 +2722,15 @@ function CH:SetupChat()
 		end
 	end
 
-	local chat = _G.GeneralDockManager.primary
-	_G.GeneralDockManager:ClearAllPoints()
-	_G.GeneralDockManager:Point('BOTTOMLEFT', chat, 'TOPLEFT', 0, 3)
-	_G.GeneralDockManager:Point('BOTTOMRIGHT', chat, 'TOPRIGHT', 0, 3)
-	_G.GeneralDockManager:Height(22)
-	_G.GeneralDockManagerScrollFrame:Height(22)
-	_G.GeneralDockManagerScrollFrameChild:Height(22)
+	local chat = _G.GeneralDockManager.primary or _G.ChatFrame1
+	if chat then
+		_G.GeneralDockManager:ClearAllPoints()
+		_G.GeneralDockManager:Point('BOTTOMLEFT', chat, 'TOPLEFT', 0, 3)
+		_G.GeneralDockManager:Point('BOTTOMRIGHT', chat, 'TOPRIGHT', 0, 3)
+		_G.GeneralDockManager:Height(22)
+	end
+	if _G.GeneralDockManagerScrollFrame then _G.GeneralDockManagerScrollFrame:Height(22) end
+	if _G.GeneralDockManagerScrollFrameChild then _G.GeneralDockManagerScrollFrameChild:Height(22) end
 
 	_G.CHAT_FONT_HEIGHTS = CH.FontHeights
 
@@ -2724,13 +2738,15 @@ function CH:SetupChat()
 	CH:StyleOverflowButton()
 	CH:PositionChats()
 
-	_G.TextToSpeechButtonFrame:Hide()
+	if _G.TextToSpeechButtonFrame then
+		_G.TextToSpeechButtonFrame:Hide()
+	end
 
-	if E.Modern then
+	if E.Modern and _G.QuickJoinToastButton then
 		_G.QuickJoinToastButton:Hide()
 	end
 
-	if not CH.HookSecured then
+	if not CH.HookSecured and _G.FCF_OpenTemporaryWindow then
 		CH:SecureHook('FCF_OpenTemporaryWindow', 'SetupChat')
 		CH.HookSecured = true
 	end
@@ -2803,6 +2819,16 @@ function CH:ThrottleSound()
 end
 
 local protectLinks = {}
+local function safeUtf8Lower(s)
+	if not s or s == '' then return '' end
+	local utf8Lower = string.utf8lower
+	if utf8Lower then
+		local ok, res = pcall(utf8Lower, s)
+		if ok and res then return res end
+	end
+	return strlower(s)
+end
+
 function CH:CheckKeyword(msg, author)
 	local letInCombat = not CH.db.noAlertInCombat or not InCombatLockdown()
 	local letSound = not CH.SoundTimer and (CH.db.keywordSound ~= 'None' and author ~= E.mynameString) and letInCombat
@@ -2830,12 +2856,12 @@ function CH:CheckKeyword(msg, author)
 	local isFirstWord = true
 	for word in gmatch(msg, '%s-%S+%s*') do
 		if not next(protectLinks) or not protectLinks[gsub(gsub(word,'%s',''),'|s',' ')] then
-			local tempWord = gsub(word, '[%s%p]', '')
-			local lowerCaseWord = strlower(tempWord)
+			local tempWord = gsub(word, '[\009-\013\032!"#$%%&\'()*+,%-./:;<=>?@%[%\\%]^_`{|}~]', '')
+			local lowerCaseWord = safeUtf8Lower(tempWord)
 
 			for keyword in pairs(CH.Keywords) do
-				if lowerCaseWord == strlower(keyword) then
-					word = gsub(word, tempWord, format('%s%s|r', E.media.hexvaluecolor, tempWord))
+				if lowerCaseWord == safeUtf8Lower(keyword) then
+					word = gsub(word, E:EscapeString(tempWord), format('%s%s|r', E.media.hexvaluecolor, gsub(tempWord, '%%', '%%%%')))
 
 					if letSound then -- dont break because it's recoloring all found
 						CH.SoundTimer = E:Delay(5, CH.ThrottleSound)
@@ -3404,45 +3430,51 @@ function CH:ReparentVoiceChatIcon(parent)
 end
 
 function CH:RepositionOverflowButton()
-	_G.GeneralDockManagerOverflowButtonList:SetFrameStrata('LOW')
-	_G.GeneralDockManagerOverflowButtonList:SetFrameLevel(5)
-	_G.GeneralDockManagerOverflowButton:ClearAllPoints()
+	if _G.GeneralDockManagerOverflowButtonList then
+		_G.GeneralDockManagerOverflowButtonList:SetFrameStrata('LOW')
+		_G.GeneralDockManagerOverflowButtonList:SetFrameLevel(5)
+	end
+	if _G.GeneralDockManagerOverflowButton then
+		_G.GeneralDockManagerOverflowButton:ClearAllPoints()
 
-	-- handle the overflow placement
-	if CH.db.pinVoiceButtons and not CH.db.hideVoiceButtons then
-		_G.GeneralDockManagerOverflowButton:Point('RIGHT', channelButtons[(E.Modern and channelButtons[4]:IsShown() and 4) or 2], 'LEFT', -4, 0)
-	else
-		_G.GeneralDockManagerOverflowButton:Point('RIGHT', _G.GeneralDockManager, 'RIGHT', -4, 0)
+		-- handle the overflow placement
+		if CH.db.pinVoiceButtons and not CH.db.hideVoiceButtons and channelButtons[2] then
+			_G.GeneralDockManagerOverflowButton:Point('RIGHT', channelButtons[(E.Modern and channelButtons[4] and channelButtons[4]:IsShown() and 4) or 2], 'LEFT', -4, 0)
+		else
+			_G.GeneralDockManagerOverflowButton:Point('RIGHT', _G.GeneralDockManager, 'RIGHT', -4, 0)
+		end
 	end
 
 	-- handle buttons placement on the voice panel
 	if not CH.db.hideVoiceButtons then
 		local button1 = channelButtons[1] -- text to speech
 		local button2 = channelButtons[2] -- main voice button
-		local ttsEnabled = GetCVarBool('textToSpeech')
+		if button1 and button2 then
+			local ttsEnabled = GetCVarBool('textToSpeech')
 
-		if CH.db.pinVoiceButtons then
-			button1:ClearAllPoints()
-			button2:ClearAllPoints()
+			if CH.db.pinVoiceButtons then
+				button1:ClearAllPoints()
+				button2:ClearAllPoints()
 
-			if ttsEnabled then
-				button1:Point('RIGHT', _G.GeneralDockManager, 'RIGHT', 2, 0)
-				button2:Point('RIGHT', button1, 'LEFT')
+				if ttsEnabled then
+					button1:Point('RIGHT', _G.GeneralDockManager, 'RIGHT', 2, 0)
+					button2:Point('RIGHT', button1, 'LEFT')
+				else
+					button2:Point('RIGHT', _G.GeneralDockManager, 'RIGHT', 2, 0)
+				end
 			else
-				button2:Point('RIGHT', _G.GeneralDockManager, 'RIGHT', 2, 0)
-			end
-		else
-			button1:ClearAllPoints()
-			button1:Point('TOP', CH.VoicePanel, 0, -2)
+				button1:ClearAllPoints()
+				button1:Point('TOP', CH.VoicePanel, 0, -2)
 
-			button2:ClearAllPoints()
-			if ttsEnabled then
-				button2:Point('TOP', button1, 'BOTTOM', 0, -2)
-			else
-				button2:Point('TOP', CH.VoicePanel, 0, -2)
-			end
+				button2:ClearAllPoints()
+				if ttsEnabled then
+					button2:Point('TOP', button1, 'BOTTOM', 0, -2)
+				else
+					button2:Point('TOP', CH.VoicePanel, 0, -2)
+				end
 
-			CH.VoicePanel:Size(30, ttsEnabled and 114 or 86)
+				CH.VoicePanel:Size(30, ttsEnabled and 114 or 86)
+			end
 		end
 	end
 
@@ -4031,11 +4063,10 @@ function CH:Tab_OnClick(button)
 end
 
 do
-	local closeButtons = {
-		[_G.CLOSE_CHAT_CONVERSATION_WINDOW] = true,
-		[_G.CLOSE_CHAT_WHISPER_WINDOW] = true,
-		[_G.CLOSE_CHAT_WINDOW] = true
-	}
+	local closeButtons = {}
+	if _G.CLOSE_CHAT_CONVERSATION_WINDOW then closeButtons[_G.CLOSE_CHAT_CONVERSATION_WINDOW] = true end
+	if _G.CLOSE_CHAT_WHISPER_WINDOW then closeButtons[_G.CLOSE_CHAT_WHISPER_WINDOW] = true end
+	if _G.CLOSE_CHAT_WINDOW then closeButtons[_G.CLOSE_CHAT_WINDOW] = true end
 
 	function CH:UIDropDownMenu_AddButton(info, level)
 		if info and closeButtons[info.text] then
@@ -4094,27 +4125,49 @@ function CH:Initialize()
 	CH:UpdateEditboxAnchors()
 	CH:HandleChatVoiceIcons()
 
-	CH:SecureHook(_G.EditModeManagerFrame, 'UpdateLayoutInfo', 'ResnapDock')
+	if _G.EditModeManagerFrame and _G.EditModeManagerFrame.UpdateLayoutInfo then
+		CH:SecureHook(_G.EditModeManagerFrame, 'UpdateLayoutInfo', 'ResnapDock')
+	end
 
-	CH:SecureHook(_G.ChatFrameUtil, 'ActivateChat', 'ChatEdit_ActivateChat')
-	CH:SecureHook(_G.ChatFrameUtil, 'DeactivateChat', 'ChatEdit_DeactivateChat')
-	CH:SecureHook(_G.ChatFrameUtil, 'SetLastActiveWindow', 'ChatEdit_SetLastActiveWindow')
+	-- On WoW 3.3.5a, Blizzard calls global ChatEdit_* directly rather than ChatFrameUtil.*
+	if _G.ChatEdit_ActivateChat then
+		CH:SecureHook('ChatEdit_ActivateChat')
+	elseif _G.ChatFrameUtil and _G.ChatFrameUtil.ActivateChat then
+		CH:SecureHook(_G.ChatFrameUtil, 'ActivateChat', 'ChatEdit_ActivateChat')
+	end
+	if _G.ChatEdit_DeactivateChat then
+		CH:SecureHook('ChatEdit_DeactivateChat')
+	elseif _G.ChatFrameUtil and _G.ChatFrameUtil.DeactivateChat then
+		CH:SecureHook(_G.ChatFrameUtil, 'DeactivateChat', 'ChatEdit_DeactivateChat')
+	end
+	if _G.ChatEdit_SetLastActiveWindow then
+		CH:SecureHook('ChatEdit_SetLastActiveWindow')
+	elseif _G.ChatFrameUtil and _G.ChatFrameUtil.SetLastActiveWindow then
+		CH:SecureHook(_G.ChatFrameUtil, 'SetLastActiveWindow', 'ChatEdit_SetLastActiveWindow')
+	end
 
-	CH:SecureHook('FCFTab_UpdateColors')
-	CH:SecureHook('FCFDock_SelectWindow')
-	CH:SecureHook('FCFDock_ScrollToSelectedTab')
-	CH:SecureHook('FCFDockOverflowButton_UpdatePulseState')
-	CH:SecureHook('FCF_Close', 'PostChatClose')
-	CH:SecureHook('FCF_DockFrame', 'SnappingChanged')
-	CH:SecureHook('FCF_ResetChatWindows', 'ClearSnapping')
-	CH:SecureHook('FCF_SavePositionAndDimensions', 'SnappingChanged')
-	CH:SecureHook('FCF_SetButtonSide', 'PositionButtonFrame')
-	CH:SecureHook('FCF_SetChatWindowFontSize', 'SetChatFont')
-	CH:SecureHook('FCF_UnDockFrame', 'SnappingChanged')
-	CH:SecureHook('FCF_SetWindowAlpha')
-	CH:SecureHook('RedockChatWindows', 'ClearSnapping')
-	CH:SecureHook('UIDropDownMenu_AddButton')
-	CH:SecureHook('GetPlayerInfoByGUID')
+	local chatHooks = {
+		{ 'FCFTab_UpdateColors' },
+		{ 'FCFDock_SelectWindow' },
+		{ 'FCFDock_ScrollToSelectedTab' },
+		{ 'FCFDockOverflowButton_UpdatePulseState' },
+		{ 'FCF_Close', 'PostChatClose' },
+		{ 'FCF_DockFrame', 'SnappingChanged' },
+		{ 'FCF_ResetChatWindows', 'ClearSnapping' },
+		{ 'FCF_SavePositionAndDimensions', 'SnappingChanged' },
+		{ 'FCF_SetButtonSide', 'PositionButtonFrame' },
+		{ 'FCF_SetChatWindowFontSize', 'SetChatFont' },
+		{ 'FCF_UnDockFrame', 'SnappingChanged' },
+		{ 'FCF_SetWindowAlpha' },
+		{ 'RedockChatWindows', 'ClearSnapping' },
+		{ 'UIDropDownMenu_AddButton' },
+		{ 'GetPlayerInfoByGUID' },
+	}
+	for _, info in ipairs(chatHooks) do
+		if _G[info[1]] then
+			CH:SecureHook(info[1], info[2])
+		end
+	end
 
 	CH:RegisterEvent('UPDATE_CHAT_WINDOWS', 'SetupChat')
 	CH:RegisterEvent('UPDATE_FLOATING_CHAT_WINDOWS', 'SetupChat')

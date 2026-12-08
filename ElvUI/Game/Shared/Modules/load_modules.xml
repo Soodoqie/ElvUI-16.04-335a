@@ -6,6 +6,7 @@
 	<Script file='Auras\Containers.lua'/>
 
 	<Script file='Nameplates\Nameplates.lua'/> <!-- main file -->
+	<Script file='Nameplates\Nameplates_335a.lua'/>
 	<Script file='Nameplates\Elements\Auras.lua'/>
 	<Script file='Nameplates\Elements\CastBar.lua'/>
 	<Script file='Nameplates\Elements\ClassPower.lua'/>

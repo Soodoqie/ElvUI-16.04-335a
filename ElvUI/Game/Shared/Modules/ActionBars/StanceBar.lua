@@ -199,10 +199,15 @@ function AB:AdjustMaxStanceButtons(event)
 	for i = 1, NUM_STANCE_SLOTS do
 		local button = bar.buttons[i]
 		if not button then
-			button = CreateFrame('CheckButton', format(barName..'Button%d', i), bar, 'StanceButtonTemplate')
+			local btnName = format(barName..'Button%d', i)
+			button = CreateFrame('CheckButton', btnName, bar, 'ShapeshiftButtonTemplate')
 			button:SetID(i)
 
 			button.parentName = 'ElvUI_StanceBar'
+			button.icon = button.icon or _G[btnName..'Icon'] or button:CreateTexture(btnName..'Icon', 'BACKGROUND')
+			button.cooldown = button.cooldown or _G[btnName..'Cooldown'] or CreateFrame('Cooldown', btnName..'Cooldown', button, 'CooldownFrameTemplate')
+			button.HotKey = button.HotKey or _G[btnName..'HotKey'] or button:CreateFontString(btnName..'HotKey', 'OVERLAY', 'NumberFontNormalSmallGray')
+			button.NormalTexture = button.NormalTexture or _G[btnName..'NormalTexture2'] or button:GetNormalTexture()
 			button.cooldown:SetAllPoints(button.icon)
 
 			AB:HookScript(button, 'OnEnter', 'Button_OnEnter')
@@ -211,7 +216,7 @@ function AB:AdjustMaxStanceButtons(event)
 			bar.buttons[i] = button
 		end
 
-		local blizz = _G[format('StanceButton%d', i)]
+		local blizz = _G[format('StanceButton%d', i)] or _G[format('ShapeshiftButton%d', i)]
 		if blizz and blizz.commandName then
 			button.commandName = blizz.commandName
 		end

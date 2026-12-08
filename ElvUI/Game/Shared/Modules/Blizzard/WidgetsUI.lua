@@ -130,6 +130,7 @@ local function UpdatePosition(frame, _, anchor)
 end
 
 function BL:BuildWidgetHolder(holderName, moverName, moverPoint, localeName, container, point, relativeTo, relativePoint, x, y, width, height, config)
+	if not container then return end
 	local holder = (holderName and CreateFrame('Frame', holderName, E.UIParent)) or container
 	if width and height then holder:Size(width, height) end
 
@@ -170,14 +171,20 @@ function BL:HandleWidgets()
 		BL:UpdateDurabilityScale()
 	end
 
-	-- Credits ShestakUI
-	hooksecurefunc(_G.UIWidgetTemplateStatusBarMixin, 'Setup', BL.UIWidgetTemplateStatusBar)
-	hooksecurefunc(_G.UIWidgetTemplateCaptureBarMixin, 'Setup', BL.UIWidgetTemplateCaptureBar)
-
-	-- Below Minimap Widgets
-	if BelowMinimapContainer.ProcessWidget then
-		hooksecurefunc(BelowMinimapContainer, 'ProcessWidget', BL.BelowMinimap_ProcessWidget)
+	-- Credits ShestakUI (UIWidget mixins are BfA 8.0+; absent on 3.3.5a)
+	if _G.UIWidgetTemplateStatusBarMixin then
+		hooksecurefunc(_G.UIWidgetTemplateStatusBarMixin, 'Setup', BL.UIWidgetTemplateStatusBar)
+	end
+	if _G.UIWidgetTemplateCaptureBarMixin then
+		hooksecurefunc(_G.UIWidgetTemplateCaptureBarMixin, 'Setup', BL.UIWidgetTemplateCaptureBar)
 	end
 
-	BL.BelowMinimap_ProcessWidget(BelowMinimapContainer) -- finds any pre-existing capture bars
+	-- Below Minimap Widgets
+	if BelowMinimapContainer then
+		if BelowMinimapContainer.ProcessWidget then
+			hooksecurefunc(BelowMinimapContainer, 'ProcessWidget', BL.BelowMinimap_ProcessWidget)
+		end
+
+		BL.BelowMinimap_ProcessWidget(BelowMinimapContainer) -- finds any pre-existing capture bars
+	end
 end

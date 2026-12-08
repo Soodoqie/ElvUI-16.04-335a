@@ -393,6 +393,7 @@ end
 do
 	local function GiveZero() return 0 end
 	function B:DisableFrame(frame, noRight)
+		if not frame then return end
 		frame:SetScript('OnShow', nil)
 		frame:SetScript('OnHide', nil)
 		frame:UnregisterAllEvents()
@@ -2178,13 +2179,18 @@ function B:ConstructContainerHolder(f, bagID, isBank, name, index)
 		holder.animIcon:SetTexCoords()
 	end
 
+	if not holder.icon then
+		holder.icon = (holder:GetName() and _G[holder:GetName()..'IconTexture']) or holder:CreateTexture(nil, 'ARTWORK')
+	end
 	holder.icon:SetTexCoords()
-	holder.icon:SetTexture(bagID == KEYRING_CONTAINER and 134237 or E.Media.Textures.Backpack) -- Interface\ICONS\INV_Misc_Key_03
+	holder.icon:SetTexture(bagID == KEYRING_CONTAINER and [[Interface\Icons\INV_Misc_Key_03]] or E.Media.Textures.Backpack)
 	holder.icon:SetInside()
 
 	S:HandleItemButtonCrop(holder)
 
-	holder.IconBorder:SetAlpha(0)
+	if holder.IconBorder then
+		holder.IconBorder:SetAlpha(0)
+	end
 
 	holder.shownIcon = holder:CreateTexture(nil, 'OVERLAY', nil, 1)
 	holder.shownIcon:Size(16)
@@ -2549,15 +2555,17 @@ function B:ConstructContainerFrame(name, isBank)
 	f.editBox:CreateBackdrop()
 	f.editBox:FontTemplate()
 	f.editBox:Height(19)
-	f.editBox.Left:SetTexture()
-	f.editBox.Middle:SetTexture()
-	f.editBox.Right:SetTexture()
+	if f.editBox.Left then f.editBox.Left:SetTexture() end
+	if f.editBox.Middle then f.editBox.Middle:SetTexture() end
+	if f.editBox.Right then f.editBox.Right:SetTexture() end
 	f.editBox:SetAutoFocus(false)
 	f.editBox:SetFrameLevel(10)
 	f.editBox:SetScript('OnEditFocusGained', EditBox_HighlightText)
 	f.editBox:HookScript('OnTextChanged', B.SearchUpdate)
 	f.editBox:SetScript('OnEscapePressed', B.SearchClear)
-	f.editBox.clearButton:HookScript('OnClick', B.SearchClear)
+	if f.editBox.clearButton then
+		f.editBox.clearButton:HookScript('OnClick', B.SearchClear)
+	end
 
 	--Spinner
 	f.spinnerIcon = CreateFrame('Frame', name..'SpinnerIcon', f.holderFrame)
@@ -2729,12 +2737,14 @@ function B:ConstructContainerFrame(name, isBank)
 			f.currencyButton:Height(22)
 
 			for i = 1, MAX_WATCHED_TOKENS do
-				local currency = CreateFrame('Button', format('%sCurrencyButton%d', name, i), f.currencyButton, 'BackpackTokenTemplate')
+				local cName = format('%sCurrencyButton%d', name, i)
+				local currency = CreateFrame('Button', cName, f.currencyButton, 'BackpackTokenTemplate')
 				currency:Size(20)
 				currency:SetTemplate()
 				currency:SetID(i)
 
-				local icon = (currency.icon or currency.Icon)
+				local icon = currency.icon or currency.Icon or _G[cName..'Icon'] or currency:CreateTexture(cName..'Icon', 'ARTWORK')
+				currency.icon = icon
 				icon:SetInside()
 				icon:SetTexCoords()
 				icon:SetDrawLayer('ARTWORK', 7)
@@ -2786,7 +2796,35 @@ function B:ConstructContainerButton(f, bagID, slotID)
 	local slotName, parent, inherit = B:GetBagSlotInfo(f, bagID, slotID)
 
 	local db = B.db
-	local slot = CreateFrame('ItemButton', slotName, parent, inherit)
+	local slot = CreateFrame('Button', slotName, parent, inherit)
+	-- WoW 3.3.5a ContainerFrameItemButtonTemplate uses named globals rather than parentKeys
+	slot.icon = slot.icon or _G[slotName..'IconTexture'] or slot:CreateTexture(slotName..'IconTexture', 'BORDER')
+	slot.Count = slot.Count or _G[slotName..'Count'] or slot:CreateFontString(slotName..'Count', 'OVERLAY', 'NumberFontNormal')
+	slot.Cooldown = slot.Cooldown or _G[slotName..'Cooldown'] or CreateFrame('Cooldown', slotName..'Cooldown', slot, 'CooldownFrameTemplate')
+	slot.IconQuestTexture = slot.IconQuestTexture or _G[slotName..'IconQuestTexture']
+	slot.questIcon = slot.questIcon or slot.IconQuestTexture or slot:CreateTexture(nil, 'OVERLAY')
+	if not slot.searchOverlay then
+		slot.searchOverlay = slot:CreateTexture(nil, 'OVERLAY')
+		slot.searchOverlay:SetAllPoints()
+		slot.searchOverlay:SetColorTexture(0, 0, 0, 0.8)
+		slot.searchOverlay:Hide()
+	end
+	if not slot.IconBorder then
+		slot.IconBorder = slot:CreateTexture(nil, 'OVERLAY')
+		slot.IconBorder:SetAllPoints()
+		slot.IconBorder:Hide()
+	end
+	if not slot.IconOverlay then
+		slot.IconOverlay = slot:CreateTexture(nil, 'OVERLAY')
+		slot.IconOverlay:SetAllPoints()
+		slot.IconOverlay:Hide()
+	end
+	if not slot.IconOverlay2 then
+		slot.IconOverlay2 = slot:CreateTexture(nil, 'OVERLAY')
+		slot.IconOverlay2:SetAllPoints()
+		slot.IconOverlay2:Hide()
+	end
+	slot.NormalTexture = slot.NormalTexture or _G[slotName..'NormalTexture'] or slot:GetNormalTexture()
 	slot:StyleButton()
 	slot:SetTemplate(db.transparent and 'Transparent', true)
 	slot:SetScript('OnEvent', B.Slot_OnEvent)
@@ -3591,6 +3629,7 @@ function B:PostBagMove()
 	end
 
 	local bagFrame = (self.name == 'ElvUIBankMover' and B.BankFrame) or B.BagFrame
+	if not bagFrame then return end
 	bagFrame:ClearAllPoints()
 	bagFrame:Point(self.POINT, self)
 end
@@ -3896,7 +3935,12 @@ function B:Initialize()
 	B.BankFrame = B:ConstructContainerFrame('ElvUI_BankContainerFrame', true)
 
 	if E.Classic or E.TBC or E.Wrath then
-		B:SecureHook(_G.PlayerInteractionFrameManager, 'ShowFrame', 'PlayerInteraction_ShowFrame')
+		if _G.PlayerInteractionFrameManager and _G.PlayerInteractionFrameManager.ShowFrame then
+			B:SecureHook(_G.PlayerInteractionFrameManager, 'ShowFrame', 'PlayerInteraction_ShowFrame')
+		end
+		if _G.BackpackTokenFrame_Update then
+			B:SecureHook('BackpackTokenFrame_Update', 'UpdateTokens')
+		end
 	elseif E.Mists then
 		B:SecureHook('BackpackTokenFrame_Update', 'UpdateTokens')
 	elseif _G.TokenFrame then

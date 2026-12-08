@@ -38,7 +38,7 @@ local UnitClass = UnitClass
 local UnitClassification = UnitClassification
 local UnitCreatureType = UnitCreatureType
 local UnitExists = UnitExists
-local UnitGroupRolesAssigned = UnitGroupRolesAssigned
+local UnitGroupRolesAssigned = (_G.ElvUI_Compat335 and _G.ElvUI_Compat335.UnitGroupRolesAssigned) or UnitGroupRolesAssigned
 local UnitGUID = UnitGUID
 local UnitHasVehicleUI = UnitHasVehicleUI
 local UnitHealth = UnitHealth
@@ -1196,10 +1196,12 @@ function TT:SetTooltipFonts()
 	local smallSize = TT.db.smallTextFontSize
 	_G.GameTooltipTextSmall:FontTemplate(font, smallSize, fontOutline)
 
-	for _, tt in ipairs(GameTooltip.shoppingTooltips) do
-		for _, region in next, { tt:GetRegions() } do
-			if region:IsObjectType('FontString') then
-				region:FontTemplate(font, smallSize, fontOutline)
+	if GameTooltip.shoppingTooltips then
+		for _, tt in ipairs(GameTooltip.shoppingTooltips) do
+			for _, region in next, { tt:GetRegions() } do
+				if region:IsObjectType('FontString') then
+					region:FontTemplate(font, smallSize, fontOutline)
+				end
 			end
 		end
 	end
@@ -1275,11 +1277,11 @@ function TT:Initialize()
 	TT:RegisterEvent('MODIFIER_STATE_CHANGED')
 	TT:RegisterEvent('PLAYER_ENTERING_WORLD')
 
-	TT:SecureHook('SetItemRef')
-	TT:SecureHook('GameTooltip_SetDefaultAnchor')
-	TT:SecureHook('EmbeddedItemTooltip_SetItemByID', 'EmbeddedItemTooltip_ID')
-	TT:SecureHook('EmbeddedItemTooltip_SetCurrencyByID', 'EmbeddedItemTooltip_ID')
-	TT:SecureHook('EmbeddedItemTooltip_SetItemByQuestReward', 'EmbeddedItemTooltip_QuestReward')
+	if _G.SetItemRef then TT:SecureHook('SetItemRef') end
+	if _G.GameTooltip_SetDefaultAnchor then TT:SecureHook('GameTooltip_SetDefaultAnchor') end
+	if _G.EmbeddedItemTooltip_SetItemByID then TT:SecureHook('EmbeddedItemTooltip_SetItemByID', 'EmbeddedItemTooltip_ID') end
+	if _G.EmbeddedItemTooltip_SetCurrencyByID then TT:SecureHook('EmbeddedItemTooltip_SetCurrencyByID', 'EmbeddedItemTooltip_ID') end
+	if _G.EmbeddedItemTooltip_SetItemByQuestReward then TT:SecureHook('EmbeddedItemTooltip_SetItemByQuestReward', 'EmbeddedItemTooltip_QuestReward') end
 	TT:SecureHookScript(GameTooltip, 'OnTooltipCleared', 'GameTooltip_OnTooltipCleared')
 
 	if AddTooltipPostCall and not (E.TBC or E.Wrath or E.Mists) then -- exists but doesnt work atm on Cata

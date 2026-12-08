@@ -95,7 +95,7 @@ function S:BlizzardMiscFrames()
 	S:HandleFrame(ListenerFrame)
 
 	-- Retail, Forever and Mists skin it in PVP.lua
-	if not (E.Modern or E.Mists) then
+	if not (E.Modern or E.Mists) and _G.PVPReadyDialog then
 		_G.PVPReadyDialog:StripTextures()
 		_G.PVPReadyDialog:SetTemplate('Transparent')
 		S:HandleButton(_G.PVPReadyDialogEnterBattleButton)
@@ -107,11 +107,13 @@ function S:BlizzardMiscFrames()
 		TitleContainer:ClearAllPoints()
 		TitleContainer:Point('TOPLEFT', 1, -1)
 		TitleContainer:Point('TOPRIGHT', -1, 0)
-	else -- modern moves the box to the TOOLTIP strata itself
+	elseif _G.AutoCompleteBox then -- modern moves the box to the TOOLTIP strata itself
 		_G.AutoCompleteBox:HookScript('OnShow', FixAutoCompleteLevel)
 	end
 
-	S:HandleButton(_G.StaticPopup1ExtraButton)
+	if _G.StaticPopup1ExtraButton then
+		S:HandleButton(_G.StaticPopup1ExtraButton)
+	end
 
 	-- reskin all esc/menu buttons
 	if not E.OtherAddons.ConsolePort then
@@ -119,12 +121,27 @@ function S:BlizzardMiscFrames()
 		GameMenuFrame:StripTextures()
 		GameMenuFrame:CreateBackdrop('Transparent')
 
-		local header = GameMenuFrame.Header
-		header:StripTextures()
-		header:ClearAllPoints()
-		header:Point('TOP', GameMenuFrame, 0, E.Modern and 7 or -7)
+		local header = GameMenuFrame.Header or _G.GameMenuFrameHeader
+		if header then
+			if header.StripTextures then header:StripTextures() end
+			header:ClearAllPoints()
+			header:Point('TOP', GameMenuFrame, 0, E.Modern and 7 or -7)
+		end
 
-		hooksecurefunc(GameMenuFrame, 'InitButtons', GameMenuInitButtons)
+		if GameMenuFrame.InitButtons then
+			hooksecurefunc(GameMenuFrame, 'InitButtons', GameMenuInitButtons)
+		else
+			-- WoW 3.3.5a static GameMenuFrame buttons
+			local menuBtns = {
+				'GameMenuButtonOptions', 'GameMenuButtonSoundOptions', 'GameMenuButtonUIOptions',
+				'GameMenuButtonMacOptions', 'GameMenuButtonKeybindings', 'GameMenuButtonMacros',
+				'GameMenuButtonLogout', 'GameMenuButtonQuit', 'GameMenuButtonContinue', 'GameMenuButtonHelp',
+			}
+			for _, btnName in ipairs(menuBtns) do
+				local btn = _G[btnName]
+				if btn then S:HandleButton(btn) end
+			end
+		end
 	end
 
 	local optionHouse = E.OtherAddons.OptionHouse and _G.GameMenuButtonOptionHouse
@@ -132,11 +149,12 @@ function S:BlizzardMiscFrames()
 		S:HandleButton(optionHouse)
 	end
 
-	-- since we cant hook `CinematicFrame_OnShow` or `CinematicFrame_OnEvent` directly
-	-- we can just hook onto this function so that we can get the correct `self`
-	-- this is called through `CinematicFrame_OnShow` so the result would still happen where we want
-	hooksecurefunc('CinematicFrame_UpdateLettboxForAspectRatio', UpdateLettboxForAspectRatio)
-	hooksecurefunc(_G.MovieFrame, 'ShowCloseDialog', ShowCloseDialog)
+	if _G.CinematicFrame_UpdateLettboxForAspectRatio then
+		hooksecurefunc('CinematicFrame_UpdateLettboxForAspectRatio', UpdateLettboxForAspectRatio)
+	end
+	if _G.MovieFrame and _G.MovieFrame.ShowCloseDialog then
+		hooksecurefunc(_G.MovieFrame, 'ShowCloseDialog', ShowCloseDialog)
+	end
 
 	--LFD Role Picker frame
 	local LFDRoleCheckPopup = _G.LFDRoleCheckPopup
@@ -195,18 +213,20 @@ function S:BlizzardMiscFrames()
 	S:SkinDropDownMenu('DropDownList')
 
 	local SideDressUpFrame = _G.SideDressUpFrame
-	S:HandleCloseButton(E.Modern and _G.SideDressUpFrameCloseButton or _G.SideDressUpModelCloseButton)
-	S:HandleButton(SideDressUpFrame.ResetButton)
+	if SideDressUpFrame then
+		S:HandleCloseButton(E.Modern and _G.SideDressUpFrameCloseButton or _G.SideDressUpModelCloseButton)
+		S:HandleButton(SideDressUpFrame.ResetButton)
 
-	SideDressUpFrame:StripTextures()
-	SideDressUpFrame:SetTemplate('Transparent')
+		SideDressUpFrame:StripTextures()
+		SideDressUpFrame:SetTemplate('Transparent')
 
-	SideDressUpFrame.BGTopLeft:Hide()
-	SideDressUpFrame.BGBottomLeft:Hide()
-	SideDressUpFrame.ResetButton:OffsetFrameLevel(1)
+		if SideDressUpFrame.BGTopLeft then SideDressUpFrame.BGTopLeft:Hide() end
+		if SideDressUpFrame.BGBottomLeft then SideDressUpFrame.BGBottomLeft:Hide() end
+		if SideDressUpFrame.ResetButton then SideDressUpFrame.ResetButton:OffsetFrameLevel(1) end
 
-	if E.Modern then
-		S:HandleModelSceneControlButtons(SideDressUpFrame.ModelScene.ControlFrame)
+		if E.Modern then
+			S:HandleModelSceneControlButtons(SideDressUpFrame.ModelScene.ControlFrame)
+		end
 	end
 
 	local StackSplitFrame = _G.StackSplitFrame

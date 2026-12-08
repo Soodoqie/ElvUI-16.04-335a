@@ -360,13 +360,19 @@ function M:CreateSlotStrings(frame, which)
 	if not (frame and which) then return end
 
 	if which == 'Inspect' then
-		frame.ItemLevelText = _G.InspectPaperDollItemsFrame:CreateFontString(nil, 'ARTWORK')
+		local p = _G.InspectPaperDollItemsFrame or _G.InspectPaperDollFrame
+		if not p then return end
+		frame.ItemLevelText = p:CreateFontString(nil, 'ARTWORK')
 		frame.ItemLevelText:Point('TOPRIGHT', -10, -32)
 	elseif E.Mists then
-		frame.ItemLevelText = _G.PaperDollItemsFrame:CreateFontString(nil, 'ARTWORK')
+		local p = _G.PaperDollItemsFrame or _G.PaperDollFrame
+		if not p then return end
+		frame.ItemLevelText = p:CreateFontString(nil, 'ARTWORK')
 		frame.ItemLevelText:Point('BOTTOMLEFT', 6, 6)
 	elseif E.TBC or E.Wrath then
-		frame.ItemLevelText = _G.PaperDollItemsFrame:CreateFontString(nil, 'ARTWORK')
+		local p = _G.PaperDollItemsFrame or _G.PaperDollFrame
+		if not p then return end
+		frame.ItemLevelText = p:CreateFontString(nil, 'ARTWORK')
 		frame.ItemLevelText:Point('BOTTOMLEFT', 20, 80)
 	else
 		frame.ItemLevelText = _G.CharacterStatsPane.ItemLevelFrame:CreateFontString(nil, 'ARTWORK')

@@ -391,10 +391,12 @@ function M:LoadLoot()
 
 	-- Forever parents the master looter list to the Blizzard LootFrame, which never shows once ours replaces it
 	local MasterLooterFrame = _G.MasterLooterFrame
-	if MasterLooterFrame:GetParent() == _G.LootFrame then
-		MasterLooterFrame:SetParent(_G.UIParent)
-	end
+	if MasterLooterFrame then
+		if MasterLooterFrame:GetParent() == _G.LootFrame then
+			MasterLooterFrame:SetParent(_G.UIParent)
+		end
 
-	-- fix blizzard setpoint connection bs
-	hooksecurefunc(MasterLooterFrame, 'Hide', M.MasterLooter_Hide)
+		-- fix blizzard setpoint connection bs
+		hooksecurefunc(MasterLooterFrame, 'Hide', M.MasterLooter_Hide)
+	end
 end

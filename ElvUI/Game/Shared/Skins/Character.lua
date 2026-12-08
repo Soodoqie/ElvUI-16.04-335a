@@ -806,7 +806,7 @@ local function HandleTabs()
 	local lastTab
 	for index = 1, #CHARACTERFRAME_SUBFRAMES do
 		local tab = _G['CharacterFrameTab'..index]
-		if index ~= 2 or HasPetUI() then -- pet tab is hidden without a pet
+		if tab and (index ~= 2 or HasPetUI()) then -- pet tab is hidden without a pet
 			tab:ClearAllPoints()
 
 			if lastTab then
@@ -838,6 +838,7 @@ end
 local function HandleResistanceFrame(name)
 	for i = 1, 5 do
 		local frame = _G[name..i]
+		if not frame then break end
 		local icon, text = frame:GetRegions()
 		frame:Size(24)
 		frame:SetTemplate()
@@ -1126,26 +1127,34 @@ local function SkinClassicPaperDollFrame()
 
 	HandleResistanceFrame('MagicResFrame')
 
-	for _, slot in next, { _G.PaperDollItemsFrame:GetChildren() } do
-		if slot:IsObjectType('Button') and slot.Count then -- skips GearManagerToggleButton and RuneFrameControlButton
+	local itemsFrame = _G.PaperDollItemsFrame or _G.PaperDollFrame
+	if itemsFrame then
+		for _, slot in next, { itemsFrame:GetChildren() } do
 			local name = slot:GetName()
-			local icon = _G[name..'IconTexture']
+			if slot:IsObjectType('Button') and (slot.Count or (name and _G[name..'Count'])) then -- skips GearManagerToggleButton and RuneFrameControlButton
+				local icon = name and _G[name..'IconTexture']
+				slot:StripTextures()
+				slot:SetTemplate(nil, true, true)
+				slot:StyleButton()
 
-			slot:StripTextures()
-			slot:SetTemplate(nil, true, true)
-			slot:StyleButton()
+				if icon then
+					S:HandleIcon(icon)
+					icon:SetInside()
+				end
 
-			S:HandleIcon(icon)
-			icon:SetInside()
-
-			E:RegisterCooldown(_G[name..'Cooldown'])
+				local cd = name and _G[name..'Cooldown']
+				if cd then E:RegisterCooldown(cd) end
+			end
 		end
 	end
 
-	hooksecurefunc('PaperDollItemSlotButton_Update', PaperDollItemButtonQuality)
+	if _G.PaperDollItemSlotButton_Update then
+		hooksecurefunc('PaperDollItemSlotButton_Update', PaperDollItemButtonQuality)
+	end
 end
 
 local function SkinPetPaperDollFrame()
+	if not _G.PetPaperDollFrame then return end
 	if E.Mists then
 		local PetModelFrame = _G.PetModelFrame
 		PetModelFrame:StripTextures()
@@ -1197,6 +1206,7 @@ end
 
 local function SkinReputationFrame()
 	local ReputationFrame = _G.ReputationFrame
+	if not ReputationFrame then return end
 	ReputationFrame:StripTextures()
 
 	if E.Modern then
@@ -1303,6 +1313,7 @@ end
 
 local function SkinTokenFrame()
 	local TokenFrame = _G.TokenFrame
+	if not TokenFrame then return end
 	if E.Modern then
 		if E.Forever then
 			HandleListFrame(TokenFrame, true) -- updates to this can taint transferring currencies
@@ -1383,7 +1394,7 @@ local function SkinSkillFrame()
 		HandleListFrame(SkillsFrame)
 		HandleSidePane(SkillsFrame.SkillDetailFrame)
 		S:HandleColoredProgressBar(SkillsFrame.SkillDetailFrame.RankBar)
-	elseif not (E.Modern or E.Mists) then -- mists has no skill tab
+	elseif not (E.Modern or E.Mists) and _G.SkillFrame then -- mists has no skill tab
 		_G.SkillFrame:StripTextures()
 
 		_G.SkillFrameExpandButtonFrame:DisableDrawLayer('BACKGROUND')
@@ -1450,6 +1461,7 @@ local function SkinPVPFrame()
 	elseif E.Wrath or E.TBC then
 		-- Honor/Arena/PvP Tab
 		local PVPFrame = _G.PVPFrame
+		if not PVPFrame then return end
 		if E.Wrath then -- its own window, tbc shows it as a character frame tab
 			S:HandleFrame(PVPFrame, true, nil, 11, -12, -32, 76)
 		else

@@ -75,13 +75,21 @@ function AB:UpdatePet(event, unit)
 			end
 		end
 
-		if autoCastAllowed then
-			autoCast:Show()
-		else
-			autoCast:Hide()
-		end
+		if autoCast then
+			if autoCastAllowed then
+				autoCast:Show()
+			else
+				autoCast:Hide()
+			end
 
-		autoCast:ShowAutoCastEnabled(autoCastEnabled)
+			if autoCast.ShowAutoCastEnabled then
+				autoCast:ShowAutoCastEnabled(autoCastEnabled)
+			elseif autoCastEnabled then
+				if _G.AutoCastShine_AutoCastStart then _G.AutoCastShine_AutoCastStart(autoCast) end
+			else
+				if _G.AutoCastShine_AutoCastStop then _G.AutoCastShine_AutoCastStop(autoCast) end
+			end
+		end
 
 		if not PetHasActionBar() and texture and name ~= 'PET_ACTION_FOLLOW' then
 			if PetActionButton_StopFlash then
@@ -235,7 +243,15 @@ function AB:CreateBarPet()
 		end
 
 		button.parentName = 'ElvUI_BarPet'
-		button.cooldown:SetAllPoints(button.icon)
+		button.icon = button.icon or _G['PetActionButton'..i..'Icon']
+		button.cooldown = button.cooldown or _G['PetActionButton'..i..'Cooldown']
+		button.AutoCastable = button.AutoCastable or _G['PetActionButton'..i..'AutoCastable']
+		button.Shine = button.Shine or _G['PetActionButton'..i..'Shine']
+		button.HotKey = button.HotKey or _G['PetActionButton'..i..'HotKey']
+		button.NormalTexture = button.NormalTexture or _G['PetActionButton'..i..'NormalTexture2'] or button:GetNormalTexture()
+		if button.cooldown and button.icon then
+			button.cooldown:SetAllPoints(button.icon)
+		end
 
 		bar.buttons[i] = button
 

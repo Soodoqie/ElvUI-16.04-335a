@@ -588,6 +588,7 @@ function AB:CreateVehicleLeave()
 	if not db.enable then return end
 
 	local button = _G.MainMenuBarVehicleLeaveButton
+	if not button then return end
 	local holder = CreateFrame('Frame', 'VehicleLeaveButtonHolder', E.UIParent)
 	holder:Point('BOTTOM', E.UIParent, 0, 300)
 	holder:Size(button:GetSize())
@@ -1209,6 +1210,7 @@ function AB:UnloadTalentFrame()
 end
 
 function AB:UnloadController()
+	if not _G.ActionBarController then return end
 	_G.ActionBarController:UnregisterAllEvents() -- shut down some events for things we dont use
 	_G.ActionBarController:RegisterEvent('SETTINGS_LOADED') -- this is needed for page controller to spawn properly
 	_G.ActionBarController:RegisterEvent('UPDATE_EXTRA_ACTIONBAR') -- this is needed to let the ExtraActionBar show
@@ -1326,26 +1328,41 @@ do
 			AB:FixSpellBookTaint()
 		end
 
-		_G.StatusTrackingBarManager:Kill()
+		if _G.StatusTrackingBarManager then
+			_G.StatusTrackingBarManager:Kill()
+		else
+			-- WoW 3.3.5a Blizzard experience/reputation/max-level bars
+			if _G.MainMenuExpBar then _G.MainMenuExpBar:Kill() end
+			if _G.ReputationWatchBar then _G.ReputationWatchBar:Kill() end
+			if _G.MainMenuBarMaxLevelBar then _G.MainMenuBarMaxLevelBar:Kill() end
+		end
 
 		-- crop the new spells being added to the actionbars
-		_G.IconIntroTracker:HookScript('OnEvent', AB.IconIntroTracker_Skin)
+		if _G.IconIntroTracker then
+			_G.IconIntroTracker:HookScript('OnEvent', AB.IconIntroTracker_Skin)
+		end
 
-		-- modified to fix a taint when closing the options while in combat
-		_G.SettingsPanel:SetScript('OnHide', AB.SettingsPanel_OnHide)
+		if _G.SettingsPanel then
+			-- modified to fix a taint when closing the options while in combat
+			_G.SettingsPanel:SetScript('OnHide', AB.SettingsPanel_OnHide)
 
-		-- dont reopen game menu and fix settings panel not being able to close during combat
-		_G.SettingsPanel.TransitionBackOpeningPanel = AB.SettingsPanel_TransitionBackOpeningPanel
+			-- dont reopen game menu and fix settings panel not being able to close during combat
+			_G.SettingsPanel.TransitionBackOpeningPanel = AB.SettingsPanel_TransitionBackOpeningPanel
+
+			-- change the text of the remove paging
+			if _G.SettingsPanel.Container and _G.SettingsPanel.Container.SettingsList and _G.SettingsPanel.Container.SettingsList.ScrollBox then
+				hooksecurefunc(_G.SettingsPanel.Container.SettingsList.ScrollBox, 'Update', SettingsListScrollUpdate)
+			end
+		end
 
 		-- lets only keep ExtraActionButtons (and the Forever gamepad LeftClassAction) in here
-		hooksecurefunc(_G.ActionBarButtonEventsFrame, 'RegisterFrame', AB.ButtonEventsRegisterFrame)
-		AB.ButtonEventsRegisterFrame()
-
-		-- change the text of the remove paging
-		hooksecurefunc(_G.SettingsPanel.Container.SettingsList.ScrollBox, 'Update', SettingsListScrollUpdate)
+		if _G.ActionBarButtonEventsFrame then
+			hooksecurefunc(_G.ActionBarButtonEventsFrame, 'RegisterFrame', AB.ButtonEventsRegisterFrame)
+			AB.ButtonEventsRegisterFrame()
+		end
 
 		-- remove events from talent frame
-		if (E.Mists or E.Wrath) and not AB.UnloadTalentFrame() then
+		if (E.Mists or E.Wrath) and _G.TalentFrame_LoadUI and not AB.UnloadTalentFrame() then
 			hooksecurefunc('TalentFrame_LoadUI', AB.UnloadTalentFrame)
 		end
 	end

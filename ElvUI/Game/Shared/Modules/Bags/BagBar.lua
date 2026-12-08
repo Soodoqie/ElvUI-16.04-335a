@@ -303,10 +303,12 @@ end
 function B:LoadBagBar()
 	local enabled = E.private.bags.bagBar
 	if AB.Initialized or enabled then
-		_G.BagsBar:SetParent(E.HiddenFrame)
-		_G.BagsBar:UnregisterAllEvents()
+		if _G.BagsBar then
+			_G.BagsBar:SetParent(E.HiddenFrame)
+			_G.BagsBar:UnregisterAllEvents()
+		end
 
-		if _G.MainMenuBarBagManager.OnCursorChanged then
+		if _G.MainMenuBarBagManager and _G.MainMenuBarBagManager.OnCursorChanged then
 			_G.EventRegistry:UnregisterFrameEventAndCallback('CURSOR_CHANGED', _G.MainMenuBarBagManager)
 		end
 	end
@@ -323,8 +325,12 @@ function B:LoadBagBar()
 	B.BagBar.buttons = {}
 
 	-- keep these regardless of Actionbars
-	hooksecurefunc(_G.BagsBar, 'Layout', B.SizeAndPositionBagBar)
-	hooksecurefunc(_G.MainMenuBarBagManager, 'OnExpandBarChanged', B.SizeAndPositionBagBar)
+	if _G.BagsBar then
+		hooksecurefunc(_G.BagsBar, 'Layout', B.SizeAndPositionBagBar)
+	end
+	if _G.MainMenuBarBagManager then
+		hooksecurefunc(_G.MainMenuBarBagManager, 'OnExpandBarChanged', B.SizeAndPositionBagBar)
+	end
 
 	local blizzardExpand = _G.BagBarExpandToggle
 	if blizzardExpand then
@@ -332,17 +338,21 @@ function B:LoadBagBar()
 	end
 
 	local blizzardBag = _G.MainMenuBarBackpackButton
-	blizzardBag:SetParent(B.BagBar)
-	blizzardBag:ClearAllPoints()
-	blizzardBag:HookScript('OnEnter', B.BagButton_OnEnter)
-	blizzardBag:HookScript('OnLeave', B.BagButton_OnLeave)
+	if blizzardBag then
+		blizzardBag:SetParent(B.BagBar)
+		blizzardBag:ClearAllPoints()
+		blizzardBag:HookScript('OnEnter', B.BagButton_OnEnter)
+		blizzardBag:HookScript('OnLeave', B.BagButton_OnLeave)
 
-	local blizzardCount = _G.MainMenuBarBackpackButtonCount
-	blizzardCount:ClearAllPoints()
-	blizzardCount:Point('BOTTOMRIGHT', blizzardBag, 0, 1)
-	blizzardCount:FontTemplate(E.db.bags.bagBar.font, E.db.bags.bagBar.fontSize, E.db.bags.bagBar.fontOutline)
+		local blizzardCount = _G.MainMenuBarBackpackButtonCount
+		if blizzardCount then
+			blizzardCount:ClearAllPoints()
+			blizzardCount:Point('BOTTOMRIGHT', blizzardBag, 0, 1)
+			blizzardCount:FontTemplate(E.db.bags.bagBar.font, E.db.bags.bagBar.fontSize, E.db.bags.bagBar.fontOutline)
+		end
 
-	tinsert(B.BagBar.buttons, blizzardBag)
+		tinsert(B.BagBar.buttons, blizzardBag)
+	end
 
 	B:SkinBag(blizzardBag)
 	B.BagButton_UpdateTextures(blizzardBag)

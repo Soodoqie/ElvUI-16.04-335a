@@ -296,6 +296,16 @@ function lib:CreateButton(id, name, header, config)
 	button:RegisterForDrag("LeftButton", "RightButton")
 	button:RegisterForClicks("AnyDown", "AnyUp")
 
+	-- WoW 3.3.5a ActionButtonTemplate creates named globals instead of parentKeys
+	button.icon = button.icon or _G[name .. "Icon"] or button:CreateTexture(name .. "Icon", "BACKGROUND")
+	button.cooldown = button.cooldown or _G[name .. "Cooldown"] or CreateFrame("Cooldown", name .. "Cooldown", button, "CooldownFrameTemplate")
+	button.Count = button.Count or _G[name .. "Count"] or button:CreateFontString(name .. "Count", "OVERLAY", "NumberFontNormal")
+	button.Name = button.Name or _G[name .. "Name"] or button:CreateFontString(name .. "Name", "OVERLAY", "GameFontHighlightSmallOutline")
+	button.Border = button.Border or _G[name .. "Border"] or button:CreateTexture(name .. "Border", "OVERLAY")
+	button.Flash = button.Flash or _G[name .. "Flash"] or button:CreateTexture(name .. "Flash", "OVERLAY")
+	button.HotKey = button.HotKey or _G[name .. "HotKey"] or button:CreateFontString(name .. "HotKey", "OVERLAY", "NumberFontNormalSmallGray")
+	button.NormalTexture = button.NormalTexture or _G[name .. "NormalTexture"] or button:GetNormalTexture()
+
 	button.cooldown:SetSwipeColor(0, 0, 0, 0.8)
 	button.cooldown:SetFrameStrata(button:GetFrameStrata())
 	button.cooldown:SetFrameLevel(button:GetFrameLevel() + 1)
@@ -2324,10 +2334,12 @@ function Update(self, which)
 		end
 
 		if not self.MasqueSkinned then
-			self.SlotBackground:Show()
+			if self.SlotBackground then
+				self.SlotBackground:Show()
+			end
 			if self.config.hideElements.borderIfEmpty then
 				self.NormalTexture:SetTexture()
-			else
+			elseif self.SetNormalAtlas then
 				self:SetNormalAtlas("UI-HUD-ActionBar-IconFrame-AddRow")
 			end
 		end
@@ -2886,11 +2898,11 @@ function UpdateSpellHighlight(self)
 	end
 
 	if shown then
-		self.SpellHighlightTexture:Show()
-		self.SpellHighlightAnim:Play()
+		if self.SpellHighlightTexture then self.SpellHighlightTexture:Show() end
+		if self.SpellHighlightAnim then self.SpellHighlightAnim:Play() end
 	else
-		self.SpellHighlightTexture:Hide()
-		self.SpellHighlightAnim:Stop()
+		if self.SpellHighlightTexture then self.SpellHighlightTexture:Hide() end
+		if self.SpellHighlightAnim then self.SpellHighlightAnim:Stop() end
 	end
 end
 
@@ -2985,7 +2997,7 @@ else -- for mists right now
 			end
 		end
 
-		if hideArrow then
+		if hideArrow and self.FlyoutArrowContainer then
 			self.FlyoutArrowContainer:Hide()
 		end
 

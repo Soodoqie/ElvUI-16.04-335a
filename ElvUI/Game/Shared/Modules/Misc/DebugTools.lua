@@ -120,9 +120,19 @@ function D:Initialize()
 	D.HideFrame:Hide()
 
 	local frame = _G.ScriptErrorsFrame
-	D:SecureHookScript(frame, 'OnShow', D.ModifyErrorFrame)
-	D:SecureHook(frame, 'UpdateButtons', D.ScriptErrorsFrame_UpdateButtons)
-	D:SecureHook(frame, 'DisplayMessageInternal', D.ScriptErrorsFrame_OnError)
+	if frame then
+		D:SecureHookScript(frame, 'OnShow', D.ModifyErrorFrame)
+		if frame.UpdateButtons then
+			D:SecureHook(frame, 'UpdateButtons', D.ScriptErrorsFrame_UpdateButtons)
+		elseif _G.ScriptErrorsFrame_UpdateButtons then
+			D:SecureHook('ScriptErrorsFrame_UpdateButtons', D.ScriptErrorsFrame_UpdateButtons)
+		end
+		if frame.DisplayMessageInternal then
+			D:SecureHook(frame, 'DisplayMessageInternal', D.ScriptErrorsFrame_OnError)
+		elseif _G.ScriptErrorsFrame_OnError then
+			D:SecureHook('ScriptErrorsFrame_OnError', D.ScriptErrorsFrame_OnError)
+		end
+	end
 	D:SecureHook('StaticPopup_Show')
 
 	D:RegisterEvent('PLAYER_REGEN_DISABLED')

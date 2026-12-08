@@ -466,58 +466,88 @@ end
 
 local function SkinClassic()
 	local WorldMapFrame = _G.WorldMapFrame
+	if not WorldMapFrame then return end
 	WorldMapFrame:StripTextures()
 
-	WorldMapFrame.BorderFrame:StripTextures()
-	WorldMapFrame.BorderFrame:CreateBackdrop('Transparent')
-	WorldMapFrame.BorderFrame.backdrop:Point('TOPLEFT', 0, -0.5)
+	if WorldMapFrame.BorderFrame then
+		WorldMapFrame.BorderFrame:StripTextures()
+		WorldMapFrame.BorderFrame:CreateBackdrop('Transparent')
+		WorldMapFrame.BorderFrame.backdrop:Point('TOPLEFT', 0, -0.5)
+	else
+		WorldMapFrame:CreateBackdrop('Transparent')
+	end
 
-	WorldMapFrame.MiniBorderFrame:StripTextures()
-	WorldMapFrame.MiniBorderFrame:CreateBackdrop('Transparent')
-	WorldMapFrame.MiniBorderFrame.backdrop:Point('TOPLEFT', 6, -2)
+	if WorldMapFrame.MiniBorderFrame then
+		WorldMapFrame.MiniBorderFrame:StripTextures()
+		WorldMapFrame.MiniBorderFrame:CreateBackdrop('Transparent')
+		WorldMapFrame.MiniBorderFrame.backdrop:Point('TOPLEFT', 6, -2)
+	end
 
-	S:HandleDropDownBox(_G.WorldMapZoneMinimapDropdown, 160)
-	S:HandleDropDownBox(_G.WorldMapContinentDropdown, 160)
-	S:HandleDropDownBox(_G.WorldMapZoneDropdown, 160)
-	S:HandleMaxMinFrame(WorldMapFrame.MaximizeMinimizeFrame)
+	if _G.WorldMapZoneMinimapDropdown then
+		S:HandleDropDownBox(_G.WorldMapZoneMinimapDropdown, 160)
+	elseif _G.WorldMapZoneMinimapDropDown then
+		S:HandleDropDownBox(_G.WorldMapZoneMinimapDropDown, 160)
+	end
+	if _G.WorldMapContinentDropdown then
+		S:HandleDropDownBox(_G.WorldMapContinentDropdown, 160)
+		_G.WorldMapContinentDropdown:Point('TOPLEFT', WorldMapFrame, 'TOPLEFT', 330, -35)
+		_G.WorldMapContinentDropdown:Height(26)
+	elseif _G.WorldMapContinentDropDown then
+		S:HandleDropDownBox(_G.WorldMapContinentDropDown, 160)
+	end
+	if _G.WorldMapZoneDropdown then
+		S:HandleDropDownBox(_G.WorldMapZoneDropdown, 160)
+		if _G.WorldMapContinentDropdown then
+			_G.WorldMapZoneDropdown:Point('LEFT', _G.WorldMapContinentDropdown, 'RIGHT', 10, 0)
+		end
+		_G.WorldMapZoneDropdown:Height(26)
+	elseif _G.WorldMapZoneDropDown then
+		S:HandleDropDownBox(_G.WorldMapZoneDropDown, 160)
+	end
+	if WorldMapFrame.MaximizeMinimizeFrame then
+		S:HandleMaxMinFrame(WorldMapFrame.MaximizeMinimizeFrame)
+	end
 
-	_G.WorldMapContinentDropdown:Point('TOPLEFT', WorldMapFrame, 'TOPLEFT', 330, -35)
-	_G.WorldMapContinentDropdown:Height(26)
+	if _G.WorldMapZoneMinimapDropdown and _G.WorldMapContinentDropdown then
+		_G.WorldMapZoneMinimapDropdown:Point('RIGHT', _G.WorldMapContinentDropdown, 'LEFT', -10, 0)
+		_G.WorldMapZoneMinimapDropdown:Height(26)
+	end
 
-	_G.WorldMapZoneDropdown:Point('LEFT', _G.WorldMapContinentDropdown, 'RIGHT', 10, 0)
-	_G.WorldMapZoneDropdown:Height(26)
-
-	_G.WorldMapZoneMinimapDropdown:Point('RIGHT', _G.WorldMapContinentDropdown, 'LEFT', -10, 0)
-	_G.WorldMapZoneMinimapDropdown:Height(26)
-
-	_G.WorldMapZoomOutButton:Point('LEFT', _G.WorldMapZoneDropdown, 'RIGHT', 10, 1)
-	_G.WorldMapZoomOutButton:Height(23)
-	_G.WorldMapZoomOutButton:Width(100)
-	_G.WorldMapZoomOutButton:OffsetFrameLevel(2, WorldMapFrame.BlackoutFrame)
-
-	S:HandleButton(_G.WorldMapZoomOutButton)
-	S:HandleSliderFrame(_G.OpacityFrameSlider)
+	if _G.WorldMapZoomOutButton then
+		if _G.WorldMapZoneDropdown then
+			_G.WorldMapZoomOutButton:Point('LEFT', _G.WorldMapZoneDropdown, 'RIGHT', 10, 1)
+		end
+		_G.WorldMapZoomOutButton:Height(23)
+		_G.WorldMapZoomOutButton:Width(100)
+		if WorldMapFrame.BlackoutFrame then
+			_G.WorldMapZoomOutButton:OffsetFrameLevel(2, WorldMapFrame.BlackoutFrame)
+		end
+		S:HandleButton(_G.WorldMapZoomOutButton)
+	end
+	if _G.OpacityFrameSlider then S:HandleSliderFrame(_G.OpacityFrameSlider) end
 
 	if E.Mists or E.Wrath then
-		S:HandleDropDownBox(WorldMapFrame.WorldMapLevelDropDown, 160)
-		S:HandleCheckBox(_G.WorldMapTrackQuest)
-		S:HandleScrollBar(_G.QuestMapDetailsScrollFrameScrollBar)
-		S:HandleTrimScrollBar(_G.QuestScrollFrame.ScrollBar)
+		if WorldMapFrame.WorldMapLevelDropDown then S:HandleDropDownBox(WorldMapFrame.WorldMapLevelDropDown, 160) end
+		if _G.WorldMapLevelDropDown then S:HandleDropDownBox(_G.WorldMapLevelDropDown, 160) end
+		if _G.WorldMapTrackQuest then S:HandleCheckBox(_G.WorldMapTrackQuest) end
+		if _G.QuestMapDetailsScrollFrameScrollBar then S:HandleScrollBar(_G.QuestMapDetailsScrollFrameScrollBar) end
+		if _G.QuestScrollFrame and _G.QuestScrollFrame.ScrollBar then S:HandleTrimScrollBar(_G.QuestScrollFrame.ScrollBar) end
 	end
 
 	if E.Mists then
-		S:HandleDropDownBox(WorldMapFrame.WorldMapOptionsDropDown, 160)
+		if WorldMapFrame.WorldMapOptionsDropDown then S:HandleDropDownBox(WorldMapFrame.WorldMapOptionsDropDown, 160) end
 	elseif E.Wrath then
-		S:HandleCheckBox(_G.WorldMapQuestShowObjectives)
+		if _G.WorldMapQuestShowObjectives then S:HandleCheckBox(_G.WorldMapQuestShowObjectives) end
 	end
 
 	if E.OtherAddons.Questie and _G.Questie_Toggle then
 		S:HandleButton(_G.Questie_Toggle)
 	end
 
-	S:HandleCloseButton(_G.WorldMapFrameCloseButton)
-
-	_G.WorldMapFrameCloseButton:OffsetFrameLevel(2)
+	if _G.WorldMapFrameCloseButton then
+		S:HandleCloseButton(_G.WorldMapFrameCloseButton)
+		_G.WorldMapFrameCloseButton:OffsetFrameLevel(2)
+	end
 end
 
 function S:WorldMapFrame()

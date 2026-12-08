@@ -35,6 +35,7 @@ local function SkinIt(bar)
 end
 
 function BL:START_TIMER()
+	if not (_G.TimerTracker and _G.TimerTracker.timerList) then return end
 	for _, b in pairs(_G.TimerTracker.timerList) do
 		if b.bar and not b.bar.IsSkinned then
 			SkinIt(b.bar)

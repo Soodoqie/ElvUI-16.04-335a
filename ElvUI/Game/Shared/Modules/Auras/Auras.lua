@@ -668,6 +668,143 @@ function A:UpdateHeader(header)
 		if header.MasqueGroup then
 			A:UpdateMasque(header)
 		end
+
+		if _G.ElvUI_Compat335 then
+			header:Size(minWidth, minHeight)
+			A:UpdateHeader335(header)
+		end
+	end
+end
+
+-- Native WoW 3.3.5a Player Aura Header driver (replaces absent SecureAuraHeaderTemplate)
+do
+	local function Aura335_OnEnter(self)
+		if not self:IsVisible() then return end
+		GameTooltip:SetOwner(self, 'ANCHOR_BOTTOMLEFT', -5, -5)
+		local unit = (self.header and self.header:GetAttribute('unit')) or 'player'
+		if self.isTempEnchant then
+			GameTooltip:SetInventoryItem('player', self:GetID())
+		else
+			GameTooltip:SetUnitAura(unit, self:GetID(), self.filter)
+		end
+	end
+
+	local function Aura335_OnClick(self, button)
+		if button == 'RightButton' and not _G.InCombatLockdown() then
+			if self.isTempEnchant then
+				if _G.CancelItemTempEnchantment then
+					_G.CancelItemTempEnchantment(self:GetID() == 16 and 1 or 2)
+				end
+			elseif _G.CancelUnitBuff then
+				local unit = (self.header and self.header:GetAttribute('unit')) or 'player'
+				_G.CancelUnitBuff(unit, self:GetID(), self.filter)
+			end
+		end
+	end
+
+	local function acquireButton335(header, slotIndex)
+		header._buttons335 = header._buttons335 or {}
+		local btn = header._buttons335[slotIndex]
+		if not btn then
+			btn = CreateFrame('Button', header.name .. 'Button' .. slotIndex, header)
+			A:CreateIcon(btn)
+			btn:RegisterForClicks('RightButtonUp')
+			btn:SetScript('OnEnter', Aura335_OnEnter)
+			btn:SetScript('OnLeave', GameTooltip_Hide)
+			btn:SetScript('OnClick', Aura335_OnClick)
+			header._buttons335[slotIndex] = btn
+			header:SetAttribute('child' .. slotIndex, btn)
+		end
+		return btn
+	end
+
+	function A:UpdateHeader335(header)
+		if not header or not A.db then return end
+		local db = A.db[header.auraType]
+		if not db then return end
+
+		local unit = (_G.UnitHasVehicleUI and _G.UnitHasVehicleUI('player')) and 'vehicle' or 'player'
+		header:SetAttribute('unit', unit)
+
+		local filter = header.filter
+		local width, height = db.size or 32, (db.keepSizeRatio and (db.size or 32)) or (db.height or 32)
+		local wrapAfter = db.wrapAfter or 12
+		local maxWraps = db.maxWraps or 3
+		local maxButtons = wrapAfter * maxWraps
+		local point = DIRECTION_TO_POINT[db.growthDirection] or 'TOPRIGHT'
+		local isHoriz = IS_HORIZONTAL_GROWTH[db.growthDirection]
+		local hMult = DIRECTION_TO_HORIZONTAL_SPACING_MULTIPLIER[db.growthDirection] or -1
+		local vMult = DIRECTION_TO_VERTICAL_SPACING_MULTIPLIER[db.growthDirection] or -1
+		local hSpace = (db.horizontalSpacing or 6) + width
+		local vSpace = (db.verticalSpacing or 16) + height
+
+		local shownCount = 0
+		local function placeButton(btn, idx)
+			local col = (idx - 1) % wrapAfter
+			local row = math.floor((idx - 1) / wrapAfter)
+			local x = isHoriz and (col * hMult * hSpace) or (row * hMult * hSpace)
+			local y = isHoriz and (row * vMult * vSpace) or (col * vMult * vSpace)
+			btn:SetSize(width, height)
+			btn:ClearAllPoints()
+			btn:SetPoint(point, header, point, x, y)
+			btn:Show()
+		end
+
+		-- Weapon temp enchants (MainHand/OffHand) on HELPFUL header
+		local getWeapEnch = _G.GetWeaponEnchantInfo
+		if filter == 'HELPFUL' and getWeapEnch then
+			local hasMain, mainExp, mainCharges, hasOff, offExp, offCharges = getWeapEnch()
+			local enchants = {}
+			if hasMain then enchants[#enchants + 1] = { slot = 16, exp = mainExp, charges = mainCharges } end
+			if hasOff then enchants[#enchants + 1] = { slot = 17, exp = offExp, charges = offCharges } end
+			for enchIdx, ench in ipairs(enchants) do
+				if shownCount >= maxButtons then break end
+				shownCount = shownCount + 1
+				local btn = acquireButton335(header, shownCount)
+				btn.isTempEnchant = true
+				btn.enchantIndex = enchIdx
+				btn.filter = filter
+				btn.auraType = header.auraType
+				btn.db = db
+				btn:SetID(ench.slot)
+				btn:SetAttribute('target-slot', ench.slot)
+				btn:SetAttribute('index', nil)
+				placeButton(btn, shownCount)
+				A:UpdateTempEnchant(btn, ench.slot, ench.exp, ench.charges)
+			end
+		end
+
+		-- Regular UnitAuras
+		local auraIdx = 1
+		while shownCount < maxButtons do
+			local data = GetAuraDataByIndex(unit, auraIdx, filter)
+			if not data then break end
+			shownCount = shownCount + 1
+			local btn = acquireButton335(header, shownCount)
+			btn.isTempEnchant = false
+			btn.enchantIndex = nil
+			btn.filter = filter
+			btn.auraType = header.auraType
+			btn.db = db
+			btn:SetID(auraIdx)
+			btn:SetAttribute('index', auraIdx)
+			btn:SetAttribute('target-slot', nil)
+			placeButton(btn, shownCount)
+			A:UpdateAura(btn, auraIdx)
+			auraIdx = auraIdx + 1
+		end
+
+		-- Hide unused pooled buttons
+		if header._buttons335 then
+			for i = shownCount + 1, #header._buttons335 do
+				header._buttons335[i]:Hide()
+			end
+		end
+	end
+
+	function A:Header335_OnEvent(event, unit)
+		if event == 'UNIT_AURA' and unit ~= 'player' and unit ~= 'vehicle' then return end
+		A:UpdateHeader335(self)
 	end
 end
 
@@ -701,13 +838,24 @@ end
 function A:CreateAuraHeader(filter)
 	local name, auraType = filter == 'HELPFUL' and 'ElvUIPlayerBuffs' or 'ElvUIPlayerDebuffs', filter == 'HELPFUL' and 'buffs' or 'debuffs'
 
-	local header = CreateFrame('Frame', name, E.UIParent, 'SecureAuraHeaderTemplate')
+	local is335 = _G.ElvUI_Compat335 ~= nil
+	local header = CreateFrame('Frame', name, E.UIParent, not is335 and 'SecureAuraHeaderTemplate' or nil)
 	header:SetClampedToScreen(true)
 	header:UnregisterEvent('UNIT_AURA') -- we only need to watch player and vehicle
 	header:RegisterUnitEvent('UNIT_AURA', 'player', 'vehicle')
 	header:SetAttribute('unit', 'player')
 	header:SetAttribute('filter', filter)
-	header:HookScript('OnEvent', A.Header_OnEvent)
+	if is335 then
+		header:RegisterEvent('PLAYER_ENTERING_WORLD')
+		header:RegisterEvent('UNIT_ENTERED_VEHICLE')
+		header:RegisterEvent('UNIT_EXITED_VEHICLE')
+		if filter == 'HELPFUL' then
+			header:RegisterEvent('UNIT_INVENTORY_CHANGED')
+		end
+		header:SetScript('OnEvent', A.Header335_OnEvent)
+	else
+		header:HookScript('OnEvent', A.Header_OnEvent)
+	end
 	header:Show() -- should trigger SecureAuraHeader_OnShow
 
 	header.ForEachChild = A.ForEachChild

@@ -170,7 +170,7 @@ function BL:Initialize()
 	end
 
 	local MinimapAnchor = _G.ElvUI_MinimapHolder or _G.Minimap
-	do -- Battle.Net Frame
+	if _G.BNToastFrame then -- Battle.Net Frame (absent on 3.3.5a private servers)
 		_G.BNToastFrame:ClearAllPoints()
 		_G.BNToastFrame:Point('TOPRIGHT', MinimapAnchor, 'BOTTOMRIGHT', 0, -10)
 		E:CreateMover(_G.BNToastFrame, 'BNETMover', L["BNet Frame"], nil, nil, PostMove)
@@ -178,7 +178,7 @@ function BL:Initialize()
 		BL:SecureHook(_G.BNToastFrame, 'SetPoint', 'RepositionFrame')
 	end
 
-	if GetCurrentRegion() == 2 then -- TimeAlertFrame Frame
+	if GetCurrentRegion() == 2 and _G.TimeAlertFrame then -- TimeAlertFrame Frame
 		_G.TimeAlertFrame:Point('TOPRIGHT', MinimapAnchor, 'BOTTOMRIGHT', 0, -80)
 		E:CreateMover(_G.TimeAlertFrame, 'TimeAlertFrameMover', L["Time Alert Frame"], nil, nil, PostMove)
 		_G.TimeAlertFrame.mover:Size(_G.TimeAlertFrame:GetSize())

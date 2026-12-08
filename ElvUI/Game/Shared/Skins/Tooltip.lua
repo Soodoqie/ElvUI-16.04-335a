@@ -58,10 +58,12 @@ function S:TooltipFrames()
 		ItemTT.Count:Point('BOTTOMRIGHT', ItemTT.Icon, 'BOTTOMRIGHT', 1, 0)
 	end
 
-	-- EmbeddedItemTooltip (also Paragon Reputation)
-	local EmbeddedTT = _G.EmbeddedItemTooltip.ItemTooltip
-	S:HandleIcon(EmbeddedTT.Icon, true)
-	S:HandleIconBorder(EmbeddedTT.IconBorder, EmbeddedTT.Icon.backdrop)
+	-- EmbeddedItemTooltip (also Paragon Reputation; absent on 3.3.5a)
+	local EmbeddedTT = _G.EmbeddedItemTooltip and _G.EmbeddedItemTooltip.ItemTooltip
+	if EmbeddedTT then
+		S:HandleIcon(EmbeddedTT.Icon, true)
+		S:HandleIconBorder(EmbeddedTT.IconBorder, EmbeddedTT.Icon.backdrop)
+	end
 
 	-- Skin GameTooltip Status Bar
 	_G.GameTooltipStatusBar:SetStatusBarTexture(E.media.normTex)
@@ -71,10 +73,10 @@ function S:TooltipFrames()
 	_G.GameTooltipStatusBar:Point('TOPRIGHT', _G.GameTooltip, 'BOTTOMRIGHT', -E.Border, -(E.Spacing * 3))
 	E:RegisterStatusBar(_G.GameTooltipStatusBar)
 
-	-- Tooltip Styling
-	TT:SecureHook('GameTooltip_ShowStatusBar') -- Skin Status Bars
-	TT:SecureHook('GameTooltip_ShowProgressBar') -- Skin Progress Bars
-	TT:SecureHook('GameTooltip_ClearProgressBars')
-	TT:SecureHook('GameTooltip_AddQuestRewardsToTooltip') -- Color Progress Bars
-	TT:SecureHook('SharedTooltip_SetBackdropStyle', 'SetStyle') -- This also deals with other tooltip borders like AzeriteEssence Tooltip
+	-- Tooltip Styling (guard Retail-only hooks on 3.3.5a)
+	if _G.GameTooltip_ShowStatusBar then TT:SecureHook('GameTooltip_ShowStatusBar') end
+	if _G.GameTooltip_ShowProgressBar then TT:SecureHook('GameTooltip_ShowProgressBar') end
+	if _G.GameTooltip_ClearProgressBars then TT:SecureHook('GameTooltip_ClearProgressBars') end
+	if _G.GameTooltip_AddQuestRewardsToTooltip then TT:SecureHook('GameTooltip_AddQuestRewardsToTooltip') end
+	if _G.SharedTooltip_SetBackdropStyle then TT:SecureHook('SharedTooltip_SetBackdropStyle', 'SetStyle') end
 end

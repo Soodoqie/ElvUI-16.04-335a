@@ -756,7 +756,7 @@ do
 			return a.order < b.order
 		end
 
-		return a.text < b.text
+		return (a.text or '') < (b.text or '')
 	end
 
 	function DT:SortMenuList(list)

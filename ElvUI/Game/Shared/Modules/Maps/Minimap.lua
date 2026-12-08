@@ -61,8 +61,10 @@ if (E.Wrath or E.Mists) and E.mylevel >= _G.SHOW_PVP_LEVEL then
 end
 
 if E.Modern or E.Wrath or E.Mists then
-	tinsert(menuList, {text = _G.COLLECTIONS, microOffset = 'CollectionsMicroButton', func = function() _G.ToggleCollectionsJournal() end, icon = E.Media.Textures.GoldCoins }) -- Interface\ICONS\INV_Misc_Coin_01
-	tinsert(menuList, {text = _G.LFG_TITLE, microOffset = E.Modern and 'LFDMicroButton' or 'LFGMicroButton', func = function() if E.Retail then _G.ToggleLFDParentFrame() elseif E.Forever then _G.ToggleGroupFinderFrame() else _G.PVEFrame_ToggleFrame() end end })
+	if not _G.ElvUI_Compat335 then
+		tinsert(menuList, {text = _G.COLLECTIONS, microOffset = 'CollectionsMicroButton', func = function() _G.ToggleCollectionsJournal() end, icon = E.Media.Textures.GoldCoins })
+	end
+	tinsert(menuList, {text = _G.LFG_TITLE, microOffset = (E.Modern or _G.ElvUI_Compat335) and 'LFDMicroButton' or 'LFGMicroButton', func = function() if E.Retail or _G.ElvUI_Compat335 then if _G.ToggleLFDParentFrame then _G.ToggleLFDParentFrame() end elseif E.Forever then _G.ToggleGroupFinderFrame() else _G.PVEFrame_ToggleFrame() end end })
 	tinsert(menuList, {text = L["Calendar"], func = function() _G.GameTimeFrame:Click() end, icon = 235486, cropIcon = E.Modern and 5 or 1 }) -- Interface\Calendar\MeetingIcon
 
 	if E.Forever then

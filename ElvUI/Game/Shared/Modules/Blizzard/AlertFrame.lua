@@ -26,8 +26,10 @@ function E:PostAlertMove()
 
 	_G.AlertFrameMover:SetFormattedText('%s %s', _G.AlertFrameMover.textString, growUp and '(Grow Up)' or '(Grow Down)')
 
-	_G.AlertFrame:ClearAllPoints()
-	_G.AlertFrame:SetAllPoints(perks or anchor)
+	if _G.AlertFrame then
+		_G.AlertFrame:ClearAllPoints()
+		_G.AlertFrame:SetAllPoints(perks or anchor)
+	end
 
 	if E.private.general.lootRoll then
 		M:PositionGroupLootContainer()
@@ -95,10 +97,13 @@ function BL:AdjustAnchorsNonAlert(relativeAnchor)
 end
 
 function BL:HandleGroupLootContainer()
+	if not _G.GroupLootContainer then return end
 	_G.GroupLootContainer:EnableMouse(false) -- Prevent this weird non-clickable area stuff since 8.1; Monitor this, as it may cause addon compatibility.
 	_G.GroupLootContainer.ignoreFramePositionManager = true -- So it does not clear the anchors on every UIParent show (Cinematics)
 
-	hooksecurefunc('GroupLootContainer_Update', M.PositionGroupLootContainer)
+	if _G.GroupLootContainer_Update then
+		hooksecurefunc('GroupLootContainer_Update', M.PositionGroupLootContainer)
+	end
 end
 
 function BL:AlertMovers()
@@ -110,21 +115,22 @@ function BL:AlertMovers()
 
 	BL:HandleGroupLootContainer()
 
-	--Replace AdjustAnchors functions to allow alerts to grow down if needed.
-	--We will need to keep an eye on this in case it taints. It shouldn't, but you never know.
-	for _, subSystem in ipairs(_G.AlertFrame.alertFrameSubSystems) do
-		BL:AdjustSubSystemPosition(subSystem)
-	end
+	if _G.AlertFrame and _G.AlertFrame.alertFrameSubSystems then
+		for _, subSystem in ipairs(_G.AlertFrame.alertFrameSubSystems) do
+			BL:AdjustSubSystemPosition(subSystem)
+		end
 
-	--This should catch any alert systems that are created by other addons
-	hooksecurefunc(_G.AlertFrame, 'AddAlertFrameSubSystem', BL.AdjustSubSystemPosition)
+		hooksecurefunc(_G.AlertFrame, 'AddAlertFrameSubSystem', BL.AdjustSubSystemPosition)
+	end
 
 	if E.Modern then -- alerts on the Perks Program Frame (Trading Post)
 		hooksecurefunc(_G.AlertFrame, 'SetBaseAnchorFrame', E.PostAlertMove)
 		hooksecurefunc(_G.AlertFrame, 'ResetBaseAnchorFrame', E.PostAlertMove)
 	end
 
-	self:SecureHook(_G.AlertFrame, 'UpdateAnchors', E.PostAlertMove)
+	if _G.AlertFrame and _G.AlertFrame.UpdateAnchors then
+		self:SecureHook(_G.AlertFrame, 'UpdateAnchors', E.PostAlertMove)
+	end
 
 	--[=[ Code you can use for alert testing
 		--Queued Alerts:
