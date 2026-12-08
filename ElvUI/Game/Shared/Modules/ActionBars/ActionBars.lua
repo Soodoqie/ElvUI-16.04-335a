@@ -500,8 +500,9 @@ function AB:CreateBar(id)
 	if _G.ElvUI_Compat335 then
 		bar:SetAttribute('_onstate-page', [[
 			if newstate == 'possess' or newstate == '11' then
-				if HasBonusActionBar() then
-					newstate = 6 + GetBonusBarOffset()
+				local offset = GetBonusBarOffset()
+				if offset and offset > 0 then
+					newstate = 6 + offset
 				else
 					newstate = 12
 				end

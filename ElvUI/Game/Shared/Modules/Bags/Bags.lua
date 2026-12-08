@@ -3967,11 +3967,11 @@ function B:Initialize()
 		_G.BankPanel:SetScript('OnShow', nil)
 	end
 
-	B:SecureHook('ToggleBag')
-	B:SecureHook('ToggleBackpack')
-	B:SecureHook('ToggleAllBags')
-	B:SecureHook('CloseAllBags')
-	B:SecureHook('OpenAllBags')
+	if _G.ToggleBag then B:SecureHook('ToggleBag') end
+	if _G.ToggleBackpack then B:SecureHook('ToggleBackpack') end
+	if _G.ToggleAllBags then B:SecureHook('ToggleAllBags') end
+	if _G.CloseAllBags then B:SecureHook('CloseAllBags') end
+	if _G.OpenAllBags then B:SecureHook('OpenAllBags') end
 
 	B:SetupAutoToggle()
 	B:DisableBlizzard()

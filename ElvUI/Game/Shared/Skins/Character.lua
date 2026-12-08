@@ -1318,9 +1318,9 @@ local function SkinReputationFrame()
 		S:HandleCloseButton(_G.ReputationDetailCloseButton)
 		_G.ReputationDetailCloseButton:Point('TOPRIGHT', 2, 2)
 
-		S:HandleCheckBox(_G.ReputationDetailAtWarCheckbox)
-		S:HandleCheckBox(_G.ReputationDetailInactiveCheckbox)
-		S:HandleCheckBox(_G.ReputationDetailMainScreenCheckbox)
+		S:HandleCheckBox(_G.ReputationDetailAtWarCheckBox or _G.ReputationDetailAtWarCheckbox)
+		S:HandleCheckBox(_G.ReputationDetailInactiveCheckBox or _G.ReputationDetailInactiveCheckbox)
+		S:HandleCheckBox(_G.ReputationDetailMainScreenCheckBox or _G.ReputationDetailMainScreenCheckbox)
 	end
 end
 

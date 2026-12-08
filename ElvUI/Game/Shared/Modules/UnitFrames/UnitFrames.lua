@@ -1591,7 +1591,9 @@ do
 		end
 
 		-- do the update to the frame; which fires an update to all oUF elements
-		frame:UpdateAllElements('ElvUI_UpdateAllElements')
+		if frame.UpdateAllElements then
+			frame:UpdateAllElements('ElvUI_UpdateAllElements')
+		end
 	end
 end
 

@@ -461,18 +461,21 @@ function SetupSecureSnippets(button)
 
 		local updateReleaseCasting = self:GetAttribute("UpdateReleaseCasting")
 		if updateReleaseCasting then
-			self:Run(updateReleaseCasting, type, action)
+			local r = control or owner
+			if r then r:RunFor(self, updateReleaseCasting, type, action) end
 		end
 
 		local onStateChanged = self:GetAttribute("OnStateChanged")
 		if onStateChanged then
-			self:Run(onStateChanged, state, type, action)
+			local r = control or owner
+			if r then r:RunFor(self, onStateChanged, state, type, action) end
 		end
 	]])
 
 	-- this function is invoked by the header when the state changes
 	button:SetAttribute("_childupdate-state", [[
-		self:Run(self:GetAttribute("UpdateState"), message)
+		local r = control or owner
+		if r then r:RunFor(self, self:GetAttribute("UpdateState"), message) end
 		self:CallMethod("UpdateAction")
 	]])
 
@@ -510,12 +513,14 @@ function SetupSecureSnippets(button)
 			self:SetAttribute(format("labtype-%s", state), "empty")
 			self:SetAttribute(format("labaction-%s", state), nil)
 			-- update internal state
-			self:Run(self:GetAttribute("UpdateState"), state)
+			local r = control or owner
+			if r then r:RunFor(self, self:GetAttribute("UpdateState"), state) end
 			-- send a notification to the insecure code
 			self:CallMethod("ButtonContentsChanged", state, "empty", nil)
 		end
 		-- return the button contents for pickup
-		return self:Run(self:GetAttribute("PickupButton"), type, action)
+		local r = control or owner
+		if r then return r:RunFor(self, self:GetAttribute("PickupButton"), type, action) end
 	]])
 
 	button:SetAttribute("OnReceiveDrag", [[
@@ -551,40 +556,46 @@ function SetupSecureSnippets(button)
 			self:SetAttribute(format("labtype-%s", state), kind)
 			self:SetAttribute(format("labaction-%s", state), value)
 			-- update internal state
-			self:Run(self:GetAttribute("UpdateState"), state)
+			local r = control or owner
+			if r then r:RunFor(self, self:GetAttribute("UpdateState"), state) end
 			-- send a notification to the insecure code
 			self:CallMethod("ButtonContentsChanged", state, kind, value)
 		else
 			-- get the action for (pet-)action buttons
 			buttonAction = self:GetAttribute("action")
 		end
-		return self:Run(self:GetAttribute("PickupButton"), buttonType, buttonAction)
+		local r = control or owner
+		if r then return r:RunFor(self, self:GetAttribute("PickupButton"), buttonType, buttonAction) end
 	]])
 
 	button:SetScript("OnDragStart", nil)
 	-- Wrapped OnDragStart(self, button, kind, value, ...)
 	button.header:WrapScript(button, "OnDragStart", [[
-		return self:Run(self:GetAttribute("OnDragStart"))
+		local r = owner or control
+		if r then return r:RunFor(self, self:GetAttribute("OnDragStart")) end
 	]])
 	-- Wrap twice, because the post-script is not run when the pre-script causes a pickup (doh)
 	-- we also need some phony message, or it won't work =/
 	button.header:WrapScript(button, "OnDragStart", [[
 		return "message", "update"
 	]], [[
-		self:Run(self:GetAttribute("UpdateState"), self:GetAttribute("state"))
+		local r = owner or control
+		if r then r:RunFor(self, self:GetAttribute("UpdateState"), self:GetAttribute("state")) end
 	]])
 
 	button:SetScript("OnReceiveDrag", nil)
 	-- Wrapped OnReceiveDrag(self, button, kind, value, ...)
 	button.header:WrapScript(button, "OnReceiveDrag", [[
-		return self:Run(self:GetAttribute("OnReceiveDrag"), kind, value, ...)
+		local r = owner or control
+		if r then return r:RunFor(self, self:GetAttribute("OnReceiveDrag"), kind, value, ...) end
 	]])
 	-- Wrap twice, because the post-script is not run when the pre-script causes a pickup (doh)
 	-- we also need some phony message, or it won't work =/
 	button.header:WrapScript(button, "OnReceiveDrag", [[
 		return "message", "update"
 	]], [[
-		self:Run(self:GetAttribute("UpdateState"), self:GetAttribute("state"))
+		local r = owner or control
+		if r then r:RunFor(self, self:GetAttribute("UpdateState"), self:GetAttribute("state")) end
 	]])
 
 	if Feat_UseCustomFlyout then
@@ -610,7 +621,8 @@ function WrapOnClick(button, unwrapheader)
 				local flyoutHandler = owner:GetFrameRef("flyoutHandler")
 				if not down and flyoutHandler then
 					flyoutHandler:SetAttribute("flyoutParentHandle", self)
-					flyoutHandler:Run(flyoutHandler:GetAttribute("HandleFlyout"), action)
+					local r = owner or control
+					if r then r:RunFor(flyoutHandler, flyoutHandler:GetAttribute("HandleFlyout"), action) end
 				end
 
 				self:CallMethod("UpdateFlyout")
@@ -649,7 +661,8 @@ function WrapOnClick(button, unwrapheader)
 	]], [[
 		local type, action = GetActionInfo(self:GetAttribute("action"))
 		if message ~= format("%s|%s", tostring(type), tostring(action)) then
-			self:Run(self:GetAttribute("UpdateState"), self:GetAttribute("state"))
+			local r = owner or control
+			if r then r:RunFor(self, self:GetAttribute("UpdateState"), self:GetAttribute("state")) end
 		end
 
 		-- re-enable ondown casting if needed

@@ -1645,7 +1645,7 @@ do
 	end
 
 	function S:HandleCheckBox(frame, noBackdrop, noReplaceTextures, frameLevel, template)
-		if frame.IsSkinned then return end
+		if not frame or frame.IsSkinned then return end
 
 		frame:StripTextures()
 
