@@ -12,6 +12,32 @@ local tinsert, tconcat, wipe = table.insert, table.concat, wipe
 local Compat = _G.ElvUI_Compat335 or {}
 _G.ElvUI_Compat335 = Compat
 
+-- Safe partial-table merger: WoW-Prime SharedXML pre-defines partial C_* tables (e.g. C_CVar, C_SpellBook, C_CreatureInfo).
+-- Always preserve any existing native functions while filling in missing modern methods!
+local function mergeNS(name, methods, addFallbackMT)
+	local t = _G[name]
+	if type(t) ~= 'table' then
+		t = {}
+		_G[name] = t
+	end
+	if type(methods) == 'table' then
+		for k, v in pairs(methods) do
+			if t[k] == nil then
+				t[k] = v
+			end
+		end
+	end
+	if addFallbackMT and not getmetatable(t) then
+		setmetatable(t, {
+			__index = function()
+				return function() return nil end
+			end,
+		})
+	end
+	return t
+end
+Compat.MergeNamespace = mergeNS
+
 -------------------------------------------------------------------------------
 -- 1. Safe Role & Castbar Adapters (keep Blizzard 3.3.5a globals intact!)
 -------------------------------------------------------------------------------
@@ -555,10 +581,10 @@ do
 			end
 		end
 	end
-	if not _G.C_CombatLog then
-		_G.C_CombatLog = {
+	do
+		mergeNS('C_CombatLog', {
 			GetCurrentEventInfo = _G.CombatLogGetCurrentEventInfo,
-		}
+		})
 	end
 end
 
@@ -567,7 +593,7 @@ end
 -------------------------------------------------------------------------------
 
 -- C_AddOns
-if not _G.C_AddOns then
+do
 	local GetAddOnInfo = _G.GetAddOnInfo
 	local IsAddOnLoaded = _G.IsAddOnLoaded
 	local LoadAddOn = _G.LoadAddOn
@@ -577,7 +603,7 @@ if not _G.C_AddOns then
 	local GetAddOnMetadata = _G.GetAddOnMetadata
 	local GetAddOnDependencies = _G.GetAddOnDependencies
 	local IsAddOnLoadOnDemand = _G.IsAddOnLoadOnDemand
-	_G.C_AddOns = {
+	mergeNS('C_AddOns', {
 		IsAddOnLoaded = function(addon)
 			if not IsAddOnLoaded then return false, false end
 			local loaded = IsAddOnLoaded(addon)
@@ -620,16 +646,16 @@ if not _G.C_AddOns then
 			return name ~= nil
 		end,
 		SaveAddOns = function() end,
-	}
+	})
 end
 
 -- C_CVar
-if not _G.C_CVar then
+do
 	local GetCVar = _G.GetCVar
 	local SetCVar = _G.SetCVar
 	local GetCVarBool = _G.GetCVarBool
 	local GetCVarDefault = _G.GetCVarDefault
-	_G.C_CVar = {
+	mergeNS('C_CVar', {
 		GetCVar = function(name) return GetCVar and GetCVar(name) end,
 		SetCVar = function(name, value, scriptCVar)
 			if SetCVar then return pcall(SetCVar, name, value, scriptCVar) end
@@ -643,13 +669,13 @@ if not _G.C_CVar then
 		RegisterCVar = function(name, value)
 			if _G.RegisterCVar then return _G.RegisterCVar(name, value) end
 		end,
-	}
+	})
 end
 
 -- C_ClassColor
-if not _G.C_ClassColor then
+do
 	local cache = {}
-	_G.C_ClassColor = {
+	mergeNS('C_ClassColor', {
 		GetClassColor = function(className)
 			if not className then return nil end
 			if cache[className] then return cache[className] end
@@ -662,11 +688,11 @@ if not _G.C_ClassColor then
 			end
 			return nil
 		end,
-	}
+	})
 end
 
 -- C_Spell
-if not _G.C_Spell then
+do
 	local GetSpellInfo = _G.GetSpellInfo
 	local GetSpellTexture = _G.GetSpellTexture
 	local GetSpellCooldown = _G.GetSpellCooldown
@@ -675,7 +701,7 @@ if not _G.C_Spell then
 	local IsUsableSpell = _G.IsUsableSpell
 	local GetSpellLink = _G.GetSpellLink
 	local PickupSpell = _G.PickupSpell
-	_G.C_Spell = {
+	mergeNS('C_Spell', {
 		GetSpellInfo = function(spellIdentifier)
 			if not spellIdentifier or not GetSpellInfo then return nil end
 			local name, rank, icon, _, _, _, castTime, minRange, maxRange = GetSpellInfo(spellIdentifier)
@@ -770,15 +796,15 @@ if not _G.C_Spell then
 		IsSpellPassive = function(spellIdentifier)
 			return _G.IsPassiveSpell and _G.IsPassiveSpell(spellIdentifier) and true or false
 		end,
-	}
+	})
 end
 
 -- C_SpellBook
-if not _G.C_SpellBook then
+do
 	local IsSpellKnown = _G.IsSpellKnown
 	local GetSpellName = _G.GetSpellName
 	local GetSpellBookItemName = _G.GetSpellBookItemName
-	_G.C_SpellBook = {
+	mergeNS('C_SpellBook', {
 		IsSpellKnown = function(spellID, spellBank)
 			if not IsSpellKnown then return false end
 			return IsSpellKnown(spellID, spellBank == 1) and true or false
@@ -805,11 +831,11 @@ if not _G.C_SpellBook then
 			if not name then return nil end
 			return { name = name, iconID = icon, itemIndexOffset = offset, numSpellBookItems = numEntries }
 		end,
-	}
+	})
 end
 
 -- C_Container
-if not _G.C_Container then
+do
 	local GetContainerNumSlots = _G.GetContainerNumSlots
 	local GetContainerNumFreeSlots = _G.GetContainerNumFreeSlots
 	local ContainerIDToInventoryID = _G.ContainerIDToInventoryID
@@ -824,7 +850,7 @@ if not _G.C_Container then
 	local insertLeftToRight = false
 	local sortRightToLeft = false
 
-	_G.C_Container = {
+	mergeNS('C_Container', {
 		GetContainerNumSlots = function(bagID)
 			return GetContainerNumSlots and GetContainerNumSlots(bagID) or 0
 		end,
@@ -901,11 +927,11 @@ if not _G.C_Container then
 		GetContainerItemDurability = function(bagID, slot)
 			if _G.GetContainerItemDurability then return _G.GetContainerItemDurability(bagID, slot) end
 		end,
-	}
+	})
 end
 
 -- C_Item
-if not _G.C_Item then
+do
 	local GetItemInfo = _G.GetItemInfo
 	local GetItemCount = _G.GetItemCount
 	local GetItemIcon = _G.GetItemIcon
@@ -919,7 +945,7 @@ if not _G.C_Item then
 	local IsDressableItem = _G.IsDressableItem
 	local IsItemInRange = _G.IsItemInRange
 	local PickupItem = _G.PickupItem
-	_G.C_Item = {
+	mergeNS('C_Item', {
 		GetItemInfo = function(item) return GetItemInfo and GetItemInfo(item) end,
 		GetItemInfoInstant = _G.GetItemInfoInstant,
 		GetItemCount = function(item, includeBank, includeUses, includeReagentBank)
@@ -976,11 +1002,11 @@ if not _G.C_Item then
 		IsItemDataCachedByID = function(item)
 			return GetItemInfo and (GetItemInfo(item) ~= nil) or false
 		end,
-	}
+	})
 end
 
 -- C_UnitAuras (maps 3.3.5a 11-return UnitAura -> modern AuraData table!)
-if not _G.C_UnitAuras then
+do
 	local instanceCounter = 0
 	local instanceCache = setmetatable({}, { __mode = 'v' })
 
@@ -1021,7 +1047,7 @@ if not _G.C_UnitAuras then
 		return data
 	end
 
-	_G.C_UnitAuras = {
+	mergeNS('C_UnitAuras', {
 		GetAuraDataByIndex = function(unit, index, filter)
 			return packAura(unit, index, filter)
 		end,
@@ -1099,11 +1125,11 @@ if not _G.C_UnitAuras then
 		GetAuraDispelTypeColor = function() return nil end,
 		IsAuraFilteredOutByInstanceID = function() return false end,
 		WantsAlteredForm = function() return false end,
-	}
+	})
 end
 
 -- C_ActionBar
-if not _G.C_ActionBar then
+do
 	local GetActionInfo = _G.GetActionInfo
 	local GetActionCooldown = _G.GetActionCooldown
 	local GetActionCount = _G.GetActionCount
@@ -1111,7 +1137,7 @@ if not _G.C_ActionBar then
 	local IsUsableAction = _G.IsUsableAction
 	local IsConsumableAction = _G.IsConsumableAction
 	local IsStackableAction = _G.IsStackableAction
-	_G.C_ActionBar = {
+	mergeNS('C_ActionBar', {
 		IsItemAction = function(slot)
 			if not GetActionInfo then return false end
 			local actionType = GetActionInfo(slot)
@@ -1153,7 +1179,7 @@ if not _G.C_ActionBar then
 		GetTempShapeshiftBarIndex = function() return 11 end,
 		GetBonusBarIndex = function() return 7 end,
 		GetProfessionQualityInfo = function() return nil end,
-	}
+	})
 end
 if not _G.HasOverrideActionBar then _G.HasOverrideActionBar = _G.C_ActionBar.HasOverrideActionBar end
 if not _G.IsPossessBarVisible then _G.IsPossessBarVisible = _G.C_ActionBar.IsPossessBarVisible end
@@ -1163,9 +1189,9 @@ if not _G.GetTempShapeshiftBarIndex then _G.GetTempShapeshiftBarIndex = _G.C_Act
 if not _G.GetBonusBarIndex then _G.GetBonusBarIndex = _G.C_ActionBar.GetBonusBarIndex end
 
 -- C_ChatInfo
-if not _G.C_ChatInfo then
+do
 	local registeredPrefixes = {}
-	_G.C_ChatInfo = {
+	mergeNS('C_ChatInfo', {
 		SendChatMessage = function(msg, chatType, language, channel)
 			if _G.SendChatMessage then
 				return _G.SendChatMessage(msg, chatType, language, channel)
@@ -1202,17 +1228,17 @@ if not _G.C_ChatInfo then
 		GetChannelRuleset = function() return 0 end,
 		GetChannelRulesetForChannelID = function() return 0 end,
 		GetGeneralChannelID = function() return 1 end,
-	}
+	})
 end
 
 -- C_QuestLog
-if not _G.C_QuestLog then
+do
 	local GetNumQuestLogEntries = _G.GetNumQuestLogEntries
 	local GetQuestLogTitle = _G.GetQuestLogTitle
 	local GetQuestLink = _G.GetQuestLink
 	local GetQuestLogSelection = _G.GetQuestLogSelection
 	local SelectQuestLogEntry = _G.SelectQuestLogEntry
-	_G.C_QuestLog = {
+	mergeNS('C_QuestLog', {
 		GetNumQuestLogEntries = function()
 			if GetNumQuestLogEntries then return GetNumQuestLogEntries() end
 			return 0, 0
@@ -1290,11 +1316,11 @@ if not _G.C_QuestLog then
 			local info = idx and _G.C_QuestLog.GetInfo(idx)
 			return info and info.title or nil
 		end,
-	}
+	})
 end
 
 -- C_Reputation
-if not _G.C_Reputation then
+do
 	local GetNumFactions = _G.GetNumFactions
 	local GetFactionInfo = _G.GetFactionInfo
 	local GetWatchedFactionInfo = _G.GetWatchedFactionInfo
@@ -1328,7 +1354,7 @@ if not _G.C_Reputation then
 		}
 	end
 
-	_G.C_Reputation = {
+	mergeNS('C_Reputation', {
 		GetNumFactions = function() return GetNumFactions and GetNumFactions() or 0 end,
 		GetFactionDataByIndex = buildFaction,
 		GetFactionDataByID = function() return nil end,
@@ -1353,12 +1379,12 @@ if not _G.C_Reputation then
 		IsFactionParagonForCurrentPlayer = function() return false end,
 		GetFactionParagonInfo = function() return nil end,
 		IsMajorFaction = function() return false end,
-	}
+	})
 end
 
 -- C_SpecializationInfo
-if not _G.C_SpecializationInfo then
-	_G.C_SpecializationInfo = {
+do
+	mergeNS('C_SpecializationInfo', {
 		GetSpecialization = _G.GetSpecialization,
 		GetSpecializationInfo = _G.GetSpecializationInfo,
 		GetActiveSpecGroup = _G.GetActiveSpecGroup,
@@ -1371,17 +1397,17 @@ if not _G.C_SpecializationInfo then
 		CanPlayerUseTalentUI = function()
 			return (_G.UnitLevel and _G.UnitLevel('player') or 0) >= 10
 		end,
-	}
+	})
 end
 
 -- C_CurrencyInfo
-if not _G.C_CurrencyInfo then
+do
 	local GetCurrencyListSize = _G.GetCurrencyListSize
 	local GetCurrencyListInfo = _G.GetCurrencyListInfo
 	local ExpandCurrencyList = _G.ExpandCurrencyList
 	local GetBackpackCurrencyInfo = _G.GetBackpackCurrencyInfo
 	local GetCoinTextureString = _G.GetCoinTextureString
-	_G.C_CurrencyInfo = {
+	mergeNS('C_CurrencyInfo', {
 		GetCurrencyListSize = function() return GetCurrencyListSize and GetCurrencyListSize() or 0 end,
 		GetCurrencyListInfo = function(index)
 			if not GetCurrencyListInfo then return nil end
@@ -1416,16 +1442,16 @@ if not _G.C_CurrencyInfo then
 			if GetCoinTextureString then return GetCoinTextureString(amount or 0, fontHeight) end
 			return tostring(amount or 0)
 		end,
-	}
+	})
 end
 
 -- C_EquipmentSet
-if not _G.C_EquipmentSet then
+do
 	local GetNumEquipmentSets = _G.GetNumEquipmentSets
 	local GetEquipmentSetInfo = _G.GetEquipmentSetInfo
 	local UseEquipmentSet = _G.UseEquipmentSet
 	local PickupEquipmentSet = _G.PickupEquipmentSet
-	_G.C_EquipmentSet = {
+	mergeNS('C_EquipmentSet', {
 		GetNumEquipmentSets = function() return GetNumEquipmentSets and GetNumEquipmentSets() or 0 end,
 		GetEquipmentSetIDs = function()
 			local ids = {}
@@ -1449,14 +1475,14 @@ if not _G.C_EquipmentSet then
 			local name = type(setID) == 'string' and setID or GetEquipmentSetInfo(setID)
 			if name then return PickupEquipmentSet(name) end
 		end,
-	}
+	})
 end
 
 -- C_FriendList
-if not _G.C_FriendList then
+do
 	local GetNumFriends = _G.GetNumFriends
 	local GetFriendInfo = _G.GetFriendInfo
-	_G.C_FriendList = {
+	mergeNS('C_FriendList', {
 		GetNumFriends = function()
 			if not GetNumFriends then return 0 end
 			local total = GetNumFriends()
@@ -1518,12 +1544,12 @@ if not _G.C_FriendList then
 		GetNumIgnores = function() return _G.GetNumIgnores and _G.GetNumIgnores() or 0 end,
 		GetIgnoreName = function(i) return _G.GetIgnoreName and _G.GetIgnoreName(i) end,
 		IsIgnored = function() return false end,
-	}
+	})
 end
 
 -- C_PartyInfo
-if not _G.C_PartyInfo then
-	_G.C_PartyInfo = {
+do
+	mergeNS('C_PartyInfo', {
 		InviteUnit = function(name) if _G.InviteUnit then _G.InviteUnit(name) end end,
 		RequestInviteFromUnit = function(name) if _G.InviteUnit then _G.InviteUnit(name) end end,
 		UninviteUnit = function(name) if _G.UninviteUnit then _G.UninviteUnit(name) end end,
@@ -1540,12 +1566,12 @@ if not _G.C_PartyInfo then
 		SetRestrictPings = function() end,
 		GetRestrictPings = function() return 0 end,
 		IsPartyWalkIn = function() return false end,
-	}
+	})
 end
 
 -- C_PvP
-if not _G.C_PvP then
-	_G.C_PvP = {
+do
+	mergeNS('C_PvP', {
 		GetZonePVPInfo = function()
 			if _G.GetZonePVPInfo then return _G.GetZonePVPInfo() end
 			return 'normal', false, nil
@@ -1563,12 +1589,12 @@ if not _G.C_PvP then
 		GetArenaCrowdControlInfo = function() return nil end,
 		RequestCrowdControlSpell = function() end,
 		GetMatchPVPStatColumns = function() return {} end,
-	}
+	})
 end
 
 -- C_Map
-if not _G.C_Map then
-	_G.C_Map = {
+do
+	mergeNS('C_Map', {
 		GetBestMapForUnit = function(unit)
 			if unit == 'player' and _G.GetCurrentMapAreaID then
 				return _G.GetCurrentMapAreaID()
@@ -1592,11 +1618,11 @@ if not _G.C_Map then
 		GetWorldPosFromMapPos = function() return 0, _G.CreateVector2D(0, 0) end,
 		GetFallbackWorldMapID = function() return 0 end,
 		GetMapChildrenInfo = function() return {} end,
-	}
+	})
 end
 
 -- C_EncodingUtil (pure Lua 5.1 Base64 + safe fallbacks)
-if not _G.C_EncodingUtil then
+do
 	local b64 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/'
 	local function encodeBase64(data)
 		if type(data) ~= 'string' then return '' end
@@ -1626,7 +1652,7 @@ if not _G.C_EncodingUtil then
 			return strchar(c)
 		end))
 	end
-	_G.C_EncodingUtil = {
+	mergeNS('C_EncodingUtil', {
 		EncodeBase64 = encodeBase64,
 		DecodeBase64 = decodeBase64,
 		CompressString = function(s) return s end,
@@ -1635,12 +1661,12 @@ if not _G.C_EncodingUtil then
 		DeserializeCBOR = function() return nil end,
 		SerializeJSON = function() return '{}' end,
 		DeserializeJSON = function() return {} end,
-	}
+	})
 end
 
 -- C_PaperDollInfo, C_GuildInfo, C_Texture, C_StringUtil, C_ColorUtil, C_PetInfo, C_DateAndTime, C_MerchantFrame
-if not _G.C_PaperDollInfo then
-	_G.C_PaperDollInfo = {
+do
+	mergeNS('C_PaperDollInfo', {
 		GetInventorySlotInfo = function(slotName)
 			if _G.GetInventorySlotInfo then return _G.GetInventorySlotInfo(slotName) end
 		end,
@@ -1648,20 +1674,20 @@ if not _G.C_PaperDollInfo then
 			if _G.GetWeaponEnchantInfo then return _G.GetWeaponEnchantInfo() end
 		end,
 		GetMinItemLevel = function() return 0 end,
-	}
+	})
 end
 
-if not _G.C_GuildInfo then
-	_G.C_GuildInfo = {
+do
+	mergeNS('C_GuildInfo', {
 		GetMOTD = function() return _G.GetGuildRosterMOTD and _G.GetGuildRosterMOTD() or '' end,
 		GuildRoster = function() if _G.GuildRoster then _G.GuildRoster() end end,
 		CanEditOfficerNote = function() return _G.CanEditOfficerNote and _G.CanEditOfficerNote() and true or false end,
 		GetGuildRankOrder = function() return 0 end,
-	}
+	})
 end
 
-if not _G.C_Texture then
-	_G.C_Texture = {
+do
+	mergeNS('C_Texture', {
 		GetAtlasInfo = function(atlasName)
 			local info = Compat.GetAtlasTextureInfo and Compat.GetAtlasTextureInfo(atlasName)
 			if info then
@@ -1679,11 +1705,11 @@ if not _G.C_Texture then
 			return nil
 		end,
 		GetTitleIconTexture = function(_, _, cb) if type(cb) == 'function' then cb(false, nil) end end,
-	}
+	})
 end
 
-if not _G.C_StringUtil then
-	_G.C_StringUtil = {
+do
+	mergeNS('C_StringUtil', {
 		WrapString = function(text, prefix, suffix)
 			return tostring(prefix or '') .. tostring(text or '') .. tostring(suffix or '')
 		end,
@@ -1697,22 +1723,22 @@ if not _G.C_StringUtil then
 				SetBreakpoints = function() end,
 			}
 		end,
-	}
+	})
 end
 
-if not _G.C_ColorUtil then
-	_G.C_ColorUtil = {
+do
+	mergeNS('C_ColorUtil', {
 		GenerateTextColorCode = function(color)
 			if type(color) == 'table' and color.GenerateHexColor then
 				return color:GenerateHexColor()
 			end
 			return 'ffffffff'
 		end,
-	}
+	})
 end
 
-if not _G.C_PetInfo then
-	_G.C_PetInfo = {
+do
+	mergeNS('C_PetInfo', {
 		GetPetHappiness = function()
 			if _G.GetPetHappiness then return _G.GetPetHappiness() end
 		end,
@@ -1722,11 +1748,11 @@ if not _G.C_PetInfo then
 		GetPetFoodTypes = function()
 			if _G.GetPetFoodTypes then return _G.GetPetFoodTypes() end
 		end,
-	}
+	})
 end
 
-if not _G.C_DateAndTime then
-	_G.C_DateAndTime = {
+do
+	mergeNS('C_DateAndTime', {
 		GetSecondsUntilDailyReset = function() return _G.GetQuestResetTime and _G.GetQuestResetTime() or 0 end,
 		GetSecondsUntilWeeklyReset = function() return 0 end,
 		GetCurrentCalendarTime = function()
@@ -1734,11 +1760,11 @@ if not _G.C_DateAndTime then
 			local h, mn = _G.GetGameTime and _G.GetGameTime()
 			return { weekday = wd or 1, month = m or 1, monthDay = d or 1, year = y or 2010, hour = h or 0, minute = mn or 0 }
 		end,
-	}
+	})
 end
 
-if not _G.C_MerchantFrame then
-	_G.C_MerchantFrame = {
+do
+	mergeNS('C_MerchantFrame', {
 		IsSellAllJunkEnabled = function() return true end,
 		SellAllJunkItems = function()
 			if not _G.UseContainerItem or not _G.GetContainerNumSlots then return end
@@ -1755,29 +1781,22 @@ if not _G.C_MerchantFrame then
 				end
 			end
 		end,
-	}
+	})
 end
 
-if not _G.C_ItemSocketInfo then
-	_G.C_ItemSocketInfo = {
+do
+	mergeNS('C_ItemSocketInfo', {
 		GetSocketTypes = function(index)
 			return _G.GetSocketTypes and _G.GetSocketTypes(index)
 		end,
-	}
+	})
 end
 
 -------------------------------------------------------------------------------
 -- 5. Safe No-Op Stubs for Retail-Only C_* Namespaces (absent in 3.3.5a)
 -------------------------------------------------------------------------------
 local function stubNS(name, overrides)
-	if _G[name] then return end
-	local t = overrides or {}
-	setmetatable(t, {
-		__index = function()
-			return function() return nil end
-		end,
-	})
-	_G[name] = t
+	return mergeNS(name, overrides, true)
 end
 
 stubNS('C_GameRules', {

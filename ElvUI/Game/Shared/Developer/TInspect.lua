@@ -43,8 +43,12 @@ local function Setup(frame)
 
 	local debugTools = IsAddOnLoaded('Blizzard_DebugTools')
 	if debugTools then
-		hooksecurefunc(_G.TableInspectorMixin, 'RefreshAllData', UpdateLines) -- /tinspect
-		hooksecurefunc(_G.TableAttributeDisplay.dataProviders[2], 'RefreshData', UpdateLines) -- fstack ctrl
+		if _G.TableInspectorMixin and _G.TableInspectorMixin.RefreshAllData then
+			hooksecurefunc(_G.TableInspectorMixin, 'RefreshAllData', UpdateLines) -- /tinspect
+		end
+		if _G.TableAttributeDisplay and _G.TableAttributeDisplay.dataProviders and _G.TableAttributeDisplay.dataProviders[2] then
+			hooksecurefunc(_G.TableAttributeDisplay.dataProviders[2], 'RefreshData', UpdateLines) -- fstack ctrl
+		end
 		frame.Registered = true
 
 		if frame:IsEventRegistered(event) then

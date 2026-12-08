@@ -268,14 +268,15 @@ do
                 return false
             end
             local path = data:lower()
-            if not path:find("^interface") then
-                -- files accessed via path only allowed from interface folder
+            local is335 = _G.ElvUI_Compat335 ~= nil
+            if not path:find("^interface") and not (is335 and path:find("^sound")) then
+                -- files accessed via path only allowed from interface folder (plus sound\ on 3.3.5a)
                 --error(("%s: The media path must start with 'interface' ('%s')"):format(MAJOR, data))
                 geterrorhandler()(("%s: The media path must start with 'interface' ('%s')"):format(MAJOR, data))
                 return false
             end
-            if mediatype == lib.MediaType.SOUND and not (path:find(".ogg", nil, true) or path:find(".mp3", nil, true)) then
-                -- only ogg and mp3 are valid sounds
+            if mediatype == lib.MediaType.SOUND and not (path:find(".ogg", nil, true) or path:find(".mp3", nil, true) or (is335 and path:find(".wav", nil, true))) then
+                -- only ogg and mp3 are valid sounds (plus .wav on 3.3.5a)
                 --error(("%s: Sound files must end in .ogg or .mp3 ('%s')"):format(MAJOR, data))
                 geterrorhandler()(("%s: Sound files must end in .ogg or .mp3 ('%s')"):format(MAJOR, data))
                 return false

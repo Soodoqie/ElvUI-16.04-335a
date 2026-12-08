@@ -125,6 +125,9 @@ if not _G.PLAYER_DIFFICULTY1 then _G.PLAYER_DIFFICULTY1 = 'Normal' end
 if not _G.PLAYER_DIFFICULTY2 then _G.PLAYER_DIFFICULTY2 = 'Heroic' end
 if not _G.PLAYER_DIFFICULTY3 then _G.PLAYER_DIFFICULTY3 = 'Raid Finder' end
 if not _G.PLAYER_DIFFICULTY6 then _G.PLAYER_DIFFICULTY6 = 'Mythic' end
+if not _G.WEEKLY then _G.WEEKLY = 'Weekly' end
+if not _G.DAILY then _G.DAILY = 'Daily' end
+if not _G.RESET then _G.RESET = 'Reset' end
 if not _G.SLASH_TARGET_MARKER1 then _G.SLASH_TARGET_MARKER1 = '/tm' end
 if not _G.SLASH_TARGET_MARKER4 then _G.SLASH_TARGET_MARKER4 = '/tm' end
 if not _G.SLASH_WORLD_MARKER1 then _G.SLASH_WORLD_MARKER1 = '/wm' end
@@ -845,8 +848,15 @@ if not _G.CreateTextureMarkup then
 	end
 end
 
-if not _G.CreateAtlasMarkup then
+do
+	local origCreateAtlasMarkup = _G.CreateAtlasMarkup
 	function _G.CreateAtlasMarkup(atlasName, width, height, offsetX, offsetY)
+		if type(origCreateAtlasMarkup) == 'function' then
+			local ok, res = pcall(origCreateAtlasMarkup, atlasName, width, height, offsetX, offsetY)
+			if ok and type(res) == 'string' then
+				return res
+			end
+		end
 		local info = Compat.GetAtlasTextureInfo and Compat.GetAtlasTextureInfo(atlasName)
 		if info and info.file then
 			return format('|T%s:%d:%d:%d:%d|t', info.file, height or 14, width or 14, offsetX or 0, offsetY or 0)

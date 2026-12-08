@@ -205,6 +205,8 @@ local function patchRegionMT(mt)
 	inject(mt, 'SetShown', function(self, shown)
 		if shown then self:Show() else self:Hide() end
 	end)
+	inject(mt, 'IsForbidden', function() return false end)
+	inject(mt, 'SetForbidden', function() end)
 	inject(mt, 'SetIgnoreParentAlpha', function() end)
 	inject(mt, 'IsIgnoringParentAlpha', function() return false end)
 	inject(mt, 'SetIgnoreParentScale', function() end)
