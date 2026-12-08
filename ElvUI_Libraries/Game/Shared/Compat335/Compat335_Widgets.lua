@@ -350,6 +350,7 @@ end
 local function patchFontStringMT(mt)
 	if not mt then return end
 	patchRegionMT(mt)
+	inject(mt, 'SetWordWrap', function() end)
 	inject(mt, 'SetIndentedWordWrap', function() end)
 	inject(mt, 'GetIndentedWordWrap', function() return false end)
 	inject(mt, 'SetMaxLines', function() end)
@@ -420,6 +421,10 @@ local function patchFrameMT(mt)
 	inject(mt, 'HasFixedFrameStrata', function() return false end)
 	inject(mt, 'SetFixedFrameLevel', function() end)
 	inject(mt, 'HasFixedFrameLevel', function() return false end)
+	inject(mt, 'SetPropagateKeyboardInput', function() end)
+	inject(mt, 'GetPropagateKeyboardInput', function() return true end)
+	inject(mt, 'SetHyperlinksEnabled', function() end)
+	inject(mt, 'GetHyperlinksEnabled', function() return false end)
 	inject(mt, 'SetPassThroughButtons', function() end)
 	inject(mt, 'SetHyperlinkPropagate', function() end)
 	inject(mt, 'ApplyBackdrop', function(self)
@@ -575,6 +580,9 @@ local function patchCooldownMT(mt)
 	inject(mt, 'GetCooldownTimes', function(self)
 		return (self._compatCDStart or 0) * 1000, (self._compatCDDur or 0) * 1000
 	end)
+	inject(mt, 'GetCooldownDuration', function(self)
+		return (self._compatCDDur or 0) * 1000
+	end)
 	inject(mt, 'SetCooldownFromDurationObject', function(self, durObj)
 		if type(durObj) == 'table' and durObj.start and durObj.duration and self.SetCooldown then
 			self:SetCooldown(durObj.start, durObj.duration)
@@ -695,12 +703,25 @@ do
 			local probeAlpha = probeGroup and probeGroup.CreateAnimation and probeGroup:CreateAnimation('Alpha')
 			local alphaMT = mtOf(probeAlpha)
 			patchAnimationMT(groupMT, alphaMT)
+			if alphaMT then
+				inject(alphaMT, 'SetStartDelay', function() end)
+				inject(alphaMT, 'SetEndDelay', function() end)
+			end
+			for _, animType in ipairs({ 'Scale', 'Translation', 'Rotation', 'Animation' }) do
+				local okA, probeA = pcall(probeGroup.CreateAnimation, probeGroup, animType)
+				local aMT = okA and mtOf(probeA)
+				if aMT then
+					inject(aMT, 'SetStartDelay', function() end)
+					inject(aMT, 'SetEndDelay', function() end)
+				end
+			end
 		end
 
 		local frameTypes = {
 			'Button', 'CheckButton', 'Slider', 'EditBox',
 			'ScrollingMessageFrame', 'ScrollFrame', 'MessageFrame',
-			'Model', 'PlayerModel', 'SimpleHTML', 'ColorSelect', 'GameTooltip',
+			'Model', 'PlayerModel', 'DressUpModel', 'TabardModel',
+			'SimpleHTML', 'ColorSelect', 'GameTooltip',
 		}
 		for _, ftype in ipairs(frameTypes) do
 			local ok, obj = pcall(CreateFrame, ftype)

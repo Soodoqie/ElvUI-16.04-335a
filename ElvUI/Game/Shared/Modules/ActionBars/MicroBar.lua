@@ -526,7 +526,7 @@ function AB:SetupMicroBar()
 		end
 	end
 
-	if not E.Retail then
+	if not E.Retail and _G.SetLookingForGroupUIAvailable then
 		hooksecurefunc('SetLookingForGroupUIAvailable', AB.UpdateMicroButtons)
 	end
 

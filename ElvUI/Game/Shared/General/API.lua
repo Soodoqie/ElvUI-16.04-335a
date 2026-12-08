@@ -1181,24 +1181,41 @@ end
 
 function E:PositionGameMenuButton()
 	if E.private.skins.blizzard.enable and E.private.skins.blizzard.misc then
-		GameMenuFrame.Header.Text:SetTextColor(unpack(E.media.rgbvaluecolor))
+		if GameMenuFrame.Header and GameMenuFrame.Header.Text then
+			GameMenuFrame.Header.Text:SetTextColor(unpack(E.media.rgbvaluecolor))
+		end
 	end
 
-	GameMenuFrame:Height(GameMenuFrame:GetHeight() + 10)
+	if GameMenuFrame.buttonPool then
+		GameMenuFrame:Height(GameMenuFrame:GetHeight() + 10)
 
-	for button in GameMenuFrame.buttonPool:EnumerateActive() do
-		local text = button:GetText()
+		for button in GameMenuFrame.buttonPool:EnumerateActive() do
+			local text = button:GetText()
 
-		if text and (text == _G.LOGOUT or text == _G.LOG_OUT or text == _G.EXIT_GAME or text == _G.RETURN_TO_GAME) then
-			button:NudgePoint(nil, E.Modern and -25 or -20)
-		else
-			if text == _G.MACROS then
-				GameMenuFrame.ElvUI:Point('TOPLEFT', button, 'BOTTOMLEFT')
+			if text and (text == _G.LOGOUT or text == _G.LOG_OUT or text == _G.EXIT_GAME or text == _G.RETURN_TO_GAME) then
+				button:NudgePoint(nil, E.Modern and -25 or -20)
+			else
+				if text == _G.MACROS then
+					GameMenuFrame.ElvUI:Point('TOPLEFT', button, 'BOTTOMLEFT')
+				end
+
+				if E.Modern then
+					button:NudgePoint(nil, 10)
+				end
 			end
-
-			if E.Modern then
-				button:NudgePoint(nil, 10)
+		end
+	elseif GameMenuFrame.ElvUI and not GameMenuFrame._elv335Positioned then
+		GameMenuFrame._elv335Positioned = true
+		local anchor = _G.GameMenuButtonMacros or _G.GameMenuButtonKeybindings or _G.GameMenuButtonOptions
+		if anchor then
+			GameMenuFrame.ElvUI:ClearAllPoints()
+			GameMenuFrame.ElvUI:Point('TOP', anchor, 'BOTTOM', 0, -1)
+			local logout = _G.GameMenuButtonLogout
+			if logout then
+				logout:ClearAllPoints()
+				logout:Point('TOP', GameMenuFrame.ElvUI, 'BOTTOM', 0, -16)
 			end
+			GameMenuFrame:SetHeight((GameMenuFrame:GetHeight() or 280) + 24)
 		end
 	end
 
@@ -1220,9 +1237,10 @@ function E:ScaleGameMenu()
 end
 
 function E:SetupGameMenu()
-	if GameMenuFrame.ElvUI then return end
+	if not GameMenuFrame or GameMenuFrame.ElvUI then return end
 
-	local button = CreateFrame('Button', 'ElvUI_GameMenuButton', GameMenuFrame, 'MainMenuFrameButtonTemplate')
+	local tpl = _G.ElvUI_Compat335 and 'GameMenuButtonTemplate' or 'MainMenuFrameButtonTemplate'
+	local button = CreateFrame('Button', 'ElvUI_GameMenuButton', GameMenuFrame, tpl)
 	button:SetScript('OnClick', E.ClickGameMenu)
 
 	if E.Modern then
@@ -1238,7 +1256,11 @@ function E:SetupGameMenu()
 		E:ScaleGameMenu()
 	end
 
-	hooksecurefunc(GameMenuFrame, 'Layout', E.PositionGameMenuButton)
+	if GameMenuFrame.Layout then
+		hooksecurefunc(GameMenuFrame, 'Layout', E.PositionGameMenuButton)
+	else
+		GameMenuFrame:HookScript('OnShow', E.PositionGameMenuButton)
+	end
 end
 
 function E:CompatibleTooltip(tt) -- knock off compatibility

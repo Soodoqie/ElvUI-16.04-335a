@@ -1865,7 +1865,7 @@ stubNS('C_SpellActivationOverlay', { IsSpellOverlayed = function() return false 
 stubNS('C_LevelLink', { IsActionLocked = function() return false end })
 stubNS('C_ToyBox', { GetToyInfo = function() return nil end })
 stubNS('C_Engraving', { IsEngravingEnabled = function() return false end })
-stubNS('C_InputInterfaceStyle', { GetCurrentStyle = function() return 0 end })
+-- Note: Do NOT stub C_InputInterfaceStyle; StaticPopups.lua uses its truthiness to select ElvUIStaticPopupModernTemplate!
 stubNS('C_RestrictedActions', { GetAddOnRestrictionState = function() return 0 end })
 stubNS('C_CreatureInfo', {
 	GetClassInfo = function(classID)

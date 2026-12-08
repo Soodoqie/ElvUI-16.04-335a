@@ -1315,7 +1315,7 @@ function E:LoadStaticPopups()
 
 	for index = 1, E.MAX_STATIC_POPUPS do
 		local name = 'ElvUI_StaticPopup'..index
-		local popup = CreateFrame('Frame', name, E.UIParent, C_InputInterfaceStyle and 'ElvUIStaticPopupModernTemplate' or 'ElvUIStaticPopupTemplate')
+		local popup = CreateFrame('Frame', name, E.UIParent, (not _G.ElvUI_Compat335 and C_InputInterfaceStyle) and 'ElvUIStaticPopupModernTemplate' or 'ElvUIStaticPopupTemplate')
 
 		E.StaticPopupFrames[index] = popup
 
@@ -1361,9 +1361,9 @@ function E:LoadStaticPopups()
 
 		local moneyInputFrame = popup.moneyInputFrame
 		if moneyInputFrame and not E.OtherAddons.Tukui then
-			S:HandleEditBox(moneyInputFrame.gold)
-			S:HandleEditBox(moneyInputFrame.silver)
-			S:HandleEditBox(moneyInputFrame.copper)
+			if moneyInputFrame.gold then S:HandleEditBox(moneyInputFrame.gold) end
+			if moneyInputFrame.silver then S:HandleEditBox(moneyInputFrame.silver) end
+			if moneyInputFrame.copper then S:HandleEditBox(moneyInputFrame.copper) end
 		end
 
 		local editBox = popup.editBox
@@ -1389,7 +1389,7 @@ function E:LoadStaticPopups()
 		if itemFrame then
 			local item = popup.itemFrameItem or itemFrame
 			if item then
-				local normalTexture = item:GetNormalTexture()
+				local normalTexture = item.GetNormalTexture and item:GetNormalTexture()
 				if normalTexture then
 					normalTexture:Kill()
 				end

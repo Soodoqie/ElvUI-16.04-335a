@@ -65,13 +65,17 @@ function E:SetupChat(noDisplayMsg)
 	local chats = _G.CHAT_FRAMES
 	FCF_ResetChatWindows()
 
-	-- force initialize the tts chat (it doesn't get shown unless you use it)
-	local voiceChat = _G[chats[3]]
-	FCF_ResetChatWindow(voiceChat, VOICE)
-	FCF_DockFrame(voiceChat, 3)
+	-- force initialize the tts chat (it doesn't get shown unless you use it; Retail/Classic only)
+	local voiceChat = VoiceTranscriptionFrame_UpdateVisibility and _G[chats[3]]
+	if voiceChat then
+		FCF_ResetChatWindow(voiceChat, VOICE)
+		FCF_DockFrame(voiceChat, 3)
+	end
 
 	local rightChat = FCF_OpenNewWindow(LOOT)
-	FCF_UnDockFrame(rightChat)
+	if rightChat then
+		FCF_UnDockFrame(rightChat)
+	end
 
 	for id, name in next, chats do
 		local frame = _G[name]
@@ -85,11 +89,11 @@ function E:SetupChat(noDisplayMsg)
 			frame:Point('BOTTOMLEFT', _G.LeftChatToggleButton, 'TOPLEFT', 1, 3)
 		elseif id == 2 then
 			FCF_SetWindowName(frame, GUILD_EVENT_LOG)
-		elseif id == 3 then
+		elseif id == 3 and VoiceTranscriptionFrame_UpdateVisibility then
 			VoiceTranscriptionFrame_UpdateVisibility(frame)
 			VoiceTranscriptionFrame_UpdateVoiceTab(frame)
 			VoiceTranscriptionFrame_UpdateEditBox(frame)
-		elseif id == 4 then
+		elseif (VoiceTranscriptionFrame_UpdateVisibility and id == 4) or (not VoiceTranscriptionFrame_UpdateVisibility and id == 3) then
 			frame:ClearAllPoints()
 			frame:Point('BOTTOMLEFT', _G.RightChatDataPanel, 'TOPLEFT', 1, 3)
 			FCF_SetWindowName(frame, LOOT..' / '..TRADE)

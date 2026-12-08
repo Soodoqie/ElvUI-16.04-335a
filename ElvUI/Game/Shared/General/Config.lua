@@ -335,7 +335,7 @@ function E:CreateMoverPopup()
 	f.snapping = snapping
 
 	local lock = CreateFrame('Button', frameName..'CloseButton', f, 'UIPanelButtonTemplate')
-	lock.Text:SetText(L["Lock"])
+	lock:SetText(L["Lock"])
 	lock:Width(80)
 	lock:SetScript('OnClick', function()
 		E:ToggleMoveMode()
@@ -350,8 +350,8 @@ function E:CreateMoverPopup()
 	end)
 	f.lock = lock
 
-	local reset = CreateFrame('Button', frameName..'CloseButton', f, 'UIPanelButtonTemplate')
-	reset.Text:SetText(L["Reset"])
+	local reset = CreateFrame('Button', frameName..'ResetButton', f, 'UIPanelButtonTemplate')
+	reset:SetText(L["Reset"])
 	reset:SetScript('OnClick', function() E:ResetUI() end)
 	reset:Width(100)
 	f.reset = reset
@@ -452,7 +452,8 @@ function E:CreateMoverPopup()
 		end
 	end)
 
-	local dropDown = CreateFrame(E.Classic and 'Frame' or 'DropdownButton', frameName..'DropDown', f, E.Classic and 'UIDropDownMenuTemplate' or 'WowStyle1DropdownTemplate')
+	local useLegacyDD = E.Classic or _G.ElvUI_Compat335 ~= nil
+	local dropDown = CreateFrame(useLegacyDD and 'Frame' or 'DropdownButton', frameName..'DropDown', f, useLegacyDD and 'UIDropDownMenuTemplate' or 'WowStyle1DropdownTemplate')
 	dropDown:Point('BOTTOMRIGHT', lock, 'TOPRIGHT', 2, 0)
 	S:HandleDropDownBox(dropDown, 160)
 
@@ -465,8 +466,10 @@ function E:CreateMoverPopup()
 
 	f.dropDown = dropDown
 
-	if E.Classic then
-		_G.UIDropDownMenu_Initialize(dropDown, E.ConfigMode_Initialize)
+	if useLegacyDD then
+		if _G.UIDropDownMenu_Initialize then
+			_G.UIDropDownMenu_Initialize(dropDown, E.ConfigMode_Initialize)
+		end
 	else
 		dropDown:SetupMenu(E.ConfigMode_Initialize)
 	end

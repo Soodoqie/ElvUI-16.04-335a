@@ -37,6 +37,23 @@ do
 	end
 end
 
+-- Safe hooksecurefunc guard: avoids crashing when a Retail/Wrath-Classic Blizzard function is absent in 3.3.5a;
+-- tail-calls native C++ hooksecurefunc directly when the target exists (zero taint on real hooks).
+do
+	local origHookSecureFunc = _G.hooksecurefunc
+	if type(origHookSecureFunc) == 'function' then
+		_G.hooksecurefunc = function(arg1, arg2, arg3)
+			if type(arg1) == 'string' then
+				if type(_G[arg1]) ~= 'function' then return end
+				return origHookSecureFunc(arg1, arg2)
+			elseif type(arg1) == 'table' then
+				if type(arg2) ~= 'string' or type(arg1[arg2]) ~= 'function' then return end
+				return origHookSecureFunc(arg1, arg2, arg3)
+			end
+		end
+	end
+end
+
 -------------------------------------------------------------------------------
 -- 1. Project / Flavor Constants (activate ElvUI 16.04 Wrath branch cleanly)
 -------------------------------------------------------------------------------

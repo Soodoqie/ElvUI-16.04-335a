@@ -1,6 +1,6 @@
 <Ui xmlns='http://www.blizzard.com/wow/ui/'>
 	<!-- framelevel 4 for Masque support -->
-	<Button name='ElvUIAuraTemplate' inherits='ElvUIAuraIconTemplate' virtual='true' framelevel='4' registerForClicks='RightButtonUp, RightButtonDown'></Button>
+	<Button name='ElvUIAuraTemplate' inherits='ElvUIAuraIconTemplate' virtual='true' frameLevel='4'></Button>
 
 	<!-- aura template (BackdropTemplate removed for WoW 3.3.5a) -->
 	<Button name='ElvUIAuraIconTemplate' inherits='SecureActionButtonTemplate' virtual='true'>
@@ -90,7 +90,7 @@
 	</Button>
 
 	<!-- StaticPopup template for WoW 3.3.5a (ElvUIStaticPopupModernTemplate omitted: Retail-only) -->
-	<Frame name='ElvUIStaticPopupTemplate' inherits='StaticPopupTemplate' toplevel='true' enableKeyboard='true' enableMouse='true' hyperlinksEnabled='true' virtual='true'>
+	<Frame name='ElvUIStaticPopupTemplate' inherits='StaticPopupTemplate' toplevel='true' enableKeyboard='true' enableMouse='true' virtual='true'>
 		<Scripts>
 			<OnUpdate></OnUpdate>
 			<OnEvent></OnEvent>
