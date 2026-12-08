@@ -141,16 +141,16 @@ UF.headerGroupBy = {
 		end
 
 		local sortMethod = db and db.sortMethod
-		header:SetAttribute('groupBy', 'CLASS')
 		header:SetAttribute('groupingOrder', groupingOrder or 'DEATHKNIGHT,DEMONHUNTER,DRUID,EVOKER,HUNTER,MAGE,PALADIN,PRIEST,ROGUE,SHAMAN,WARLOCK,WARRIOR,MONK')
+		header:SetAttribute('groupBy', 'CLASS')
 		header:SetAttribute('sortMethod', sortMethod or 'NAME')
 	end,
 	ROLE = function(header)
 		local db = header.db
 		local groupingOrder = db and strjoin(',', db.ROLE1, db.ROLE2, db.ROLE3, 'NONE')
 		local sortMethod = db and db.sortMethod
-		header:SetAttribute('groupBy', 'ASSIGNEDROLE')
 		header:SetAttribute('groupingOrder', groupingOrder or 'TANK,HEALER,DAMAGER,NONE')
+		header:SetAttribute('groupBy', 'ASSIGNEDROLE')
 		header:SetAttribute('sortMethod', sortMethod or 'NAME')
 	end,
 	NAME = function(header)
@@ -161,8 +161,8 @@ UF.headerGroupBy = {
 	GROUP = function(header)
 		local db = header.db
 		local sortMethod = db and db.sortMethod
-		header:SetAttribute('groupBy', 'GROUP')
 		header:SetAttribute('groupingOrder', '1,2,3,4,5,6,7,8')
+		header:SetAttribute('groupBy', 'GROUP')
 		header:SetAttribute('sortMethod', sortMethod or 'INDEX')
 	end,
 	PETNAME = function(header)

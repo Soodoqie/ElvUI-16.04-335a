@@ -3379,7 +3379,10 @@ P.actionbar = {
 }
 
 -- Visibility
-if E.Retail or E.Mists then
+if _G.ElvUI_Compat335 then
+	P.actionbar.barPet.visibility = '[novehicleui,pet] show; hide'
+	P.actionbar.stanceBar.visibility = '[vehicleui] hide; show'
+elseif E.Retail or E.Mists then
 	P.actionbar.barPet.visibility = '[petbattle] hide; [novehicleui,pet,nooverridebar,nopossessbar] show; hide'
 	P.actionbar.stanceBar.visibility = '[vehicleui][petbattle] hide; show'
 elseif E.Wrath or E.Forever then
@@ -3459,7 +3462,9 @@ for i = 1, 15 do -- if this indexing changes
 		local barN = 'bar'..i
 		P.actionbar[barN] = E:CopyTable({}, AB_Bar)
 
-		if E.Retail or E.Mists then
+		if _G.ElvUI_Compat335 then
+			P.actionbar[barN].visibility = '[vehicleui] hide; show'
+		elseif E.Retail or E.Mists then
 			P.actionbar[barN].visibility = '[vehicleui][petbattle][overridebar] hide; show'
 		elseif E.Wrath or E.Forever then
 			P.actionbar[barN].visibility = '[vehicleui][overridebar] hide; show'

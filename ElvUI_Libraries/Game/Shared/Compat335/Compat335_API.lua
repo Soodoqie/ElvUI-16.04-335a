@@ -1933,3 +1933,15 @@ stubNS('C_TalkingHead', { SetConversationsDeferred = function() end })
 stubNS('C_Heirloom', { PlayerHasHeirloom = function() return false end })
 stubNS('C_SocialUI', { IsSystemEnabled = function() return false end })
 stubNS('C_QuestInfoSystem', { GetQuestRewardSpells = function() return {} end })
+
+-- Realm relationship constants and API (added post-3.3.5a)
+_G.LE_REALM_RELATION_SAME = _G.LE_REALM_RELATION_SAME or 1
+_G.LE_REALM_RELATION_COALESCED = _G.LE_REALM_RELATION_COALESCED or 2
+_G.LE_REALM_RELATION_VIRTUAL = _G.LE_REALM_RELATION_VIRTUAL or 3
+_G.FOREIGN_SERVER_LABEL = _G.FOREIGN_SERVER_LABEL or ' (*)'
+_G.INTERACTIVE_SERVER_LABEL = _G.INTERACTIVE_SERVER_LABEL or ' (#)'
+if not _G.UnitRealmRelationship then
+	function _G.UnitRealmRelationship()
+		return _G.LE_REALM_RELATION_SAME
+	end
+end

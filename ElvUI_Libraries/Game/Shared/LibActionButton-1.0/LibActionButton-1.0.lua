@@ -403,6 +403,22 @@ function lib:GetSpellFlyoutFrame()
 end
 
 function SetupSecureSnippets(button)
+	local header = button.header
+	if header then
+		local btnKey = button:GetName() or tostring(button.id)
+		button:SetAttribute("lab_key", btnKey)
+		header._labButtons = header._labButtons or {}
+		header._labButtons[btnKey] = button
+		if not header.LAB_CallChild then
+			header.LAB_CallChild = function(hdr, key, method, ...)
+				local b = hdr._labButtons and hdr._labButtons[key]
+				if b and b[method] then
+					return b[method](b, ...)
+				end
+			end
+		end
+	end
+
 	button:SetAttribute("_custom", Custom.RunCustom)
 	-- secure UpdateState(self, state)
 
@@ -475,8 +491,10 @@ function SetupSecureSnippets(button)
 	-- this function is invoked by the header when the state changes
 	button:SetAttribute("_childupdate-state", [[
 		local r = control or owner
-		if r then r:RunFor(self, self:GetAttribute("UpdateState"), message) end
-		self:CallMethod("UpdateAction")
+		if r then
+			r:RunFor(self, self:GetAttribute("UpdateState"), message)
+			r:CallMethod("LAB_CallChild", self:GetAttribute("lab_key"), "UpdateAction")
+		end
 	]])
 
 	-- secure PickupButton(self, kind, value, ...)
@@ -514,9 +532,11 @@ function SetupSecureSnippets(button)
 			self:SetAttribute(format("labaction-%s", state), nil)
 			-- update internal state
 			local r = control or owner
-			if r then r:RunFor(self, self:GetAttribute("UpdateState"), state) end
-			-- send a notification to the insecure code
-			self:CallMethod("ButtonContentsChanged", state, "empty", nil)
+			if r then
+				r:RunFor(self, self:GetAttribute("UpdateState"), state)
+				-- send a notification to the insecure code
+				r:CallMethod("LAB_CallChild", self:GetAttribute("lab_key"), "ButtonContentsChanged", state, "empty", nil)
+			end
 		end
 		-- return the button contents for pickup
 		local r = control or owner
@@ -557,9 +577,11 @@ function SetupSecureSnippets(button)
 			self:SetAttribute(format("labaction-%s", state), value)
 			-- update internal state
 			local r = control or owner
-			if r then r:RunFor(self, self:GetAttribute("UpdateState"), state) end
-			-- send a notification to the insecure code
-			self:CallMethod("ButtonContentsChanged", state, kind, value)
+			if r then
+				r:RunFor(self, self:GetAttribute("UpdateState"), state)
+				-- send a notification to the insecure code
+				r:CallMethod("LAB_CallChild", self:GetAttribute("lab_key"), "ButtonContentsChanged", state, kind, value)
+			end
 		else
 			-- get the action for (pet-)action buttons
 			buttonAction = self:GetAttribute("action")
@@ -625,7 +647,8 @@ function WrapOnClick(button, unwrapheader)
 					if r then r:RunFor(flyoutHandler, flyoutHandler:GetAttribute("HandleFlyout"), action) end
 				end
 
-				self:CallMethod("UpdateFlyout")
+				local r = owner or control
+				if r then r:CallMethod("LAB_CallChild", self:GetAttribute("lab_key"), "UpdateFlyout") end
 				return false
 			end
 

@@ -268,7 +268,7 @@ function E:LayoutAnniversary()
 	E.db.actionbar.bar2.buttonsPerRow = 1
 	E.db.actionbar.bar2.enabled = true
 	E.db.actionbar.bar2.inheritGlobalFade = true
-	E.db.actionbar.bar2.visibility = (E.Retail or E.Mists) and '[vehicleui][overridebar][petbattle][possessbar] hide; show' or '[vehicleui][overridebar][possessbar] hide; show'
+	E.db.actionbar.bar2.visibility = _G.ElvUI_Compat335 and '[vehicleui] hide; show' or ((E.Retail or E.Mists) and '[vehicleui][overridebar][petbattle][possessbar] hide; show' or '[vehicleui][overridebar][possessbar] hide; show')
 	E.db.actionbar.bar3.alpha = 0.6
 	E.db.actionbar.bar3.backdropSpacing = 1
 	E.db.actionbar.bar3.buttonHeight = 44
@@ -292,7 +292,7 @@ function E:LayoutAnniversary()
 	E.db.actionbar.bar5.buttonsPerRow = 1
 	E.db.actionbar.bar5.heightMult = 2
 	E.db.actionbar.bar5.inheritGlobalFade = true
-	E.db.actionbar.bar5.visibility = (E.Retail or E.Mists) and '[vehicleui][overridebar][petbattle][possessbar] hide; show' or '[vehicleui][overridebar][possessbar] hide; show'
+	E.db.actionbar.bar5.visibility = _G.ElvUI_Compat335 and '[vehicleui] hide; show' or ((E.Retail or E.Mists) and '[vehicleui][overridebar][petbattle][possessbar] hide; show' or '[vehicleui][overridebar][possessbar] hide; show')
 	E.db.actionbar.bar6.enabled = false
 	E.db.actionbar.bar6.backdrop = true
 	E.db.actionbar.bar6.backdropSpacing = 1

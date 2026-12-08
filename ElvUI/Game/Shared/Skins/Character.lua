@@ -1390,7 +1390,9 @@ local function SkinTokenFrame()
 			S:HandleButton(_G.TokenFrameCancelButton)
 
 			local _, _, _, closeFrameButton = TokenFrame:GetChildren() -- Container, MoneyFrame, CancelButton, unnamed UIPanelCloseButton
-			closeFrameButton:Kill() -- sits on CharacterFrameCloseButton
+			if closeFrameButton and closeFrameButton.Kill then
+				closeFrameButton:Kill() -- sits on CharacterFrameCloseButton
+			end
 		end
 
 		S:HandleScrollBar(_G.TokenFrameContainerScrollBar)

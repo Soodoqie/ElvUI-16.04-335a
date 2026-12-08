@@ -175,7 +175,7 @@ function AB:PositionAndSizeBarShapeShift()
 		E:DisableMover(bar.mover.name)
 	end
 
-	local visibility = gsub(db.visibility, '[\n\r]', '')
+	local visibility = AB:SanitizeStateCondition(gsub(db.visibility, '[\n\r]', ''))
 	RegisterStateDriver(bar, 'visibility', (not db.enabled or GetNumShapeshiftForms() == 0) and 'hide' or visibility)
 
 	if useMasque then

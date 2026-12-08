@@ -102,8 +102,28 @@ AB.barDefaults = {
 }
 
 do -- https://github.com/Gethe/wow-ui-source/blob/6eca162dbca161e850b735bd5b08039f96caf2df/Interface/FrameXML/OverrideActionBar.lua#L136
-	local overrides = (E.Modern or E.Mists or E.Wrath) and format('[overridebar] %d; [vehicleui][possessbar] %d; ', GetOverrideBarIndex(), GetVehicleBarIndex()) or ''
-	AB.barDefaults.bar1.conditions = format('%s[shapeshift] %d; [bar:2] 2; [bar:3] 3; [bar:4] 4; [bar:5] 5; [bar:6] 6; [bonusbar:5] 11;', overrides, GetTempShapeshiftBarIndex())
+	if _G.ElvUI_Compat335 then
+		AB.barDefaults.bar1.conditions = format('[vehicleui] %d; [bar:2] 2; [bar:3] 3; [bar:4] 4; [bar:5] 5; [bar:6] 6; [bonusbar:5] 11;', GetVehicleBarIndex())
+	else
+		local overrides = (E.Modern or E.Mists or E.Wrath) and format('[overridebar] %d; [vehicleui][possessbar] %d; ', GetOverrideBarIndex(), GetVehicleBarIndex()) or ''
+		AB.barDefaults.bar1.conditions = format('%s[shapeshift] %d; [bar:2] 2; [bar:3] 3; [bar:4] 4; [bar:5] 5; [bar:6] 6; [bonusbar:5] 11;', overrides, GetTempShapeshiftBarIndex())
+	end
+end
+
+function AB:SanitizeStateCondition(cond)
+	if not cond or not _G.ElvUI_Compat335 then return cond end
+	for _, token in next, { 'overridebar', 'possessbar', 'petbattle' } do
+		cond = gsub(cond, '(%])%['..token..'%]', '%1')
+		cond = gsub(cond, '%['..token..'%](%[)', '%1')
+		cond = gsub(cond, '^%s*%['..token..'%]%s*[^;]*;%s*', '')
+		cond = gsub(cond, ';%s*%['..token..'%]%s*[^;]*;', ';')
+		cond = gsub(cond, ',%s*no'..token, '')
+		cond = gsub(cond, 'no'..token..'%s*,%s*', '')
+		cond = gsub(cond, ',%s*'..token, '')
+		cond = gsub(cond, token..'%s*,%s*', '')
+		cond = gsub(cond, '%[no'..token..'%]', '')
+	end
+	return gsub(cond, '^%s*(.-)%s*$', '%1')
 end
 
 AB.customExitButton = {
@@ -330,7 +350,7 @@ function AB:PositionAndSizeBar(barName)
 
 	-- paging needs to be updated even if the bar is disabled
 	local defaults = AB.barDefaults[barName]
-	local page = AB:GetPage(barName, defaults.page, defaults.conditions)
+	local page = AB:SanitizeStateCondition(AB:GetPage(barName, defaults.page, defaults.conditions))
 	RegisterStateDriver(bar, 'page', page)
 	bar:SetAttribute('page', page)
 
@@ -399,7 +419,7 @@ function AB:PositionAndSizeBar(barName)
 		E:EnableMover(bar.mover.name)
 		bar:Show()
 
-		local visibility = gsub(db.visibility, '[\n\r]', '')
+		local visibility = AB:SanitizeStateCondition(gsub(db.visibility, '[\n\r]', ''))
 		RegisterStateDriver(bar, 'visibility', visibility)
 	else
 		E:DisableMover(bar.mover.name)
@@ -504,7 +524,7 @@ function AB:CreateBar(id)
 				if offset and offset > 0 then
 					newstate = 6 + offset
 				else
-					newstate = 12
+					newstate = 11
 				end
 			end
 

@@ -280,7 +280,7 @@ function AB:UpdateMicroBarVisibility()
 		return
 	end
 
-	local visibility = gsub(AB.db.microbar.visibility, '[\n\r]', '')
+	local visibility = AB:SanitizeStateCondition(gsub(AB.db.microbar.visibility, '[\n\r]', ''))
 	RegisterStateDriver(microBar.visibility, 'visibility', (AB.db.microbar.enabled and visibility) or 'hide')
 end
 

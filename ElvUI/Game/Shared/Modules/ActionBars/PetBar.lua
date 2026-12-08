@@ -180,7 +180,7 @@ function AB:PositionAndSizeBarPet()
 	AB:HandleBackdropMultiplier(bar, backdropSpacing, buttonSpacing, db.widthMult, db.heightMult, anchorUp, anchorLeft, horizontal, lastShownButton, anchorRowButton)
 	AB:HandleBackdropMover(bar, backdropSpacing)
 
-	local visibility = gsub(db.visibility, '[\n\r]', '')
+	local visibility = AB:SanitizeStateCondition(gsub(db.visibility, '[\n\r]', ''))
 	RegisterStateDriver(bar, 'show', visibility)
 
 	if useMasque then
