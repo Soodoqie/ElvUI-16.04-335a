@@ -402,7 +402,8 @@ function BL:EnhanceColorPicker()
 		end
 
 		-- label
-		local label = box:CreateFontString('ColorPPBoxLabel'..rgb, 'ARTWORK', 'ElvUIFontNormal')
+		local label = box:CreateFontString('ColorPPBoxLabel'..rgb, 'ARTWORK', 'GameFontNormal')
+		label:FontTemplate()
 		label:Point('RIGHT', 'ColorPPBox'..rgb, 'LEFT', -5, 0)
 		label:SetText(i == 4 and '#' or rgb)
 		label:SetTextColor(1, 1, 1)

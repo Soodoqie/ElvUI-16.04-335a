@@ -2905,7 +2905,13 @@ function B:ConstructContainerButton(f, bagID, slotID)
 		slot.containerSlotID = slotID
 	end
 
-	slot.searchOverlay:SetColorTexture(0, 0, 0, 0.6)
+	if slot.searchOverlay then
+		if slot.searchOverlay.SetColorTexture then
+			slot.searchOverlay:SetColorTexture(0, 0, 0, 0.6)
+		elseif slot.searchOverlay.SetTexture then
+			slot.searchOverlay:SetTexture(0, 0, 0, 0.6)
+		end
+	end
 
 	slot.IconBorder:SetAlpha(0)
 	slot.IconOverlay:SetInside()

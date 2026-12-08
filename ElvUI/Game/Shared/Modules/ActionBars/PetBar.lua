@@ -82,12 +82,13 @@ function AB:UpdatePet(event, unit)
 				autoCast:Hide()
 			end
 
+			local shine = button.shine or (button:GetName() and _G[button:GetName()..'Shine'])
 			if autoCast.ShowAutoCastEnabled then
 				autoCast:ShowAutoCastEnabled(autoCastEnabled)
 			elseif autoCastEnabled then
-				if _G.AutoCastShine_AutoCastStart then _G.AutoCastShine_AutoCastStart(autoCast) end
+				if shine and shine.sparkles and _G.AutoCastShine_AutoCastStart then _G.AutoCastShine_AutoCastStart(shine) end
 			else
-				if _G.AutoCastShine_AutoCastStop then _G.AutoCastShine_AutoCastStop(autoCast) end
+				if shine and shine.sparkles and _G.AutoCastShine_AutoCastStop then _G.AutoCastShine_AutoCastStop(shine) end
 			end
 		end
 

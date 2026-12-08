@@ -128,6 +128,16 @@ if not _G.PLAYER_DIFFICULTY6 then _G.PLAYER_DIFFICULTY6 = 'Mythic' end
 if not _G.WEEKLY then _G.WEEKLY = 'Weekly' end
 if not _G.DAILY then _G.DAILY = 'Daily' end
 if not _G.RESET then _G.RESET = 'Reset' end
+if not _G.LinkTypes then
+	_G.LinkTypes = {
+		Player = 'player',
+		BNPlayer = 'BNplayer',
+		DiscordUser = 'discord',
+		Item = 'item',
+		Spell = 'spell',
+		Quest = 'quest',
+	}
+end
 if not _G.SLASH_TARGET_MARKER1 then _G.SLASH_TARGET_MARKER1 = '/tm' end
 if not _G.SLASH_TARGET_MARKER4 then _G.SLASH_TARGET_MARKER4 = '/tm' end
 if not _G.SLASH_WORLD_MARKER1 then _G.SLASH_WORLD_MARKER1 = '/wm' end

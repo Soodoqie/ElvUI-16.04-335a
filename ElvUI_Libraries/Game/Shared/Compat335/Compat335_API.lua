@@ -656,18 +656,35 @@ do
 	local GetCVarBool = _G.GetCVarBool
 	local GetCVarDefault = _G.GetCVarDefault
 	mergeNS('C_CVar', {
-		GetCVar = function(name) return GetCVar and GetCVar(name) end,
+		GetCVar = function(name)
+			if not GetCVar or not name then return nil end
+			local ok, val = pcall(GetCVar, name)
+			return ok and val or nil
+		end,
 		SetCVar = function(name, value, scriptCVar)
-			if SetCVar then return pcall(SetCVar, name, value, scriptCVar) end
+			if not SetCVar or not name then return false end
+			local ok, res = pcall(SetCVar, name, value, scriptCVar)
+			return ok and res or false
 		end,
 		GetCVarBool = function(name)
-			if GetCVarBool then return GetCVarBool(name) and true or false end
-			local v = GetCVar and GetCVar(name)
-			return v == '1' or v == 1 or v == true
+			if not name then return false end
+			if GetCVarBool then
+				local ok, val = pcall(GetCVarBool, name)
+				return ok and val and true or false
+			end
+			if GetCVar then
+				local ok, v = pcall(GetCVar, name)
+				return ok and (v == '1' or v == 1 or v == true) or false
+			end
+			return false
 		end,
-		GetCVarDefault = function(name) return GetCVarDefault and GetCVarDefault(name) end,
+		GetCVarDefault = function(name)
+			if not GetCVarDefault or not name then return nil end
+			local ok, val = pcall(GetCVarDefault, name)
+			return ok and val or nil
+		end,
 		RegisterCVar = function(name, value)
-			if _G.RegisterCVar then return _G.RegisterCVar(name, value) end
+			if _G.RegisterCVar and name then return pcall(_G.RegisterCVar, name, value) end
 		end,
 	})
 end

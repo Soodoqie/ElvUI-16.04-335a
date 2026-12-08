@@ -68,6 +68,7 @@ local function StatusColor(fps, ping)
 	if fps then
 		return statusColors[fps >= 30 and 1 or (fps >= 20 and fps < 30) and 2 or (fps >= 10 and fps < 20) and 3 or 4]
 	else
+		ping = ping or 0
 		return statusColors[ping < 150 and 1 or (ping >= 150 and ping < 300) and 2 or (ping >= 300 and ping < 500) and 3 or 4]
 	end
 end
@@ -278,7 +279,7 @@ local function OnUpdate(panel, elapsed)
 		wait = 0
 
 		local _, _, homePing, worldPing = GetNetStats()
-		local latency = (db.latency == 'HOME' and homePing) or worldPing
+		local latency = (db.latency == 'HOME' and homePing) or worldPing or homePing or 0
 		local fps = E.FPS.rate or 0
 
 		if db.NoLabel then

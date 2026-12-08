@@ -32,20 +32,27 @@ end
 
 local function SkinOnShow()
 	local ScriptErrorsFrame = _G.ScriptErrorsFrame
+	if not ScriptErrorsFrame then return end
 	ScriptErrorsFrame:SetParent(E.UIParent)
 	ScriptErrorsFrame:SetTemplate('Transparent')
-	S:HandleCloseButton(_G.ScriptErrorsFrameClose)
+	if _G.ScriptErrorsFrameClose then S:HandleCloseButton(_G.ScriptErrorsFrameClose) end
 
-	ScriptErrorsFrame.ScrollFrame:SetTemplate()
-	ScriptErrorsFrame.ScrollFrame.Text:FontTemplate(nil, 13)
-	ScriptErrorsFrame.ScrollFrame:OffsetFrameLevel(2)
-
-	S:HandleTrimScrollBar(_G.ScriptErrorsFrame.ScrollFrame.ScrollBar)
-	ScriptErrorsFrame.ScrollFrame.ScrollBar:Point('TOPLEFT', ScriptErrorsFrame.ScrollFrame, 'TOPRIGHT', 4, 2)
-	ScriptErrorsFrame.ScrollFrame.ScrollBar:Point('BOTTOMLEFT', ScriptErrorsFrame.ScrollFrame, 'BOTTOMRIGHT', 4, 2)
+	local sf = ScriptErrorsFrame.ScrollFrame or _G.ScriptErrorsFrameScrollFrame
+	if sf then
+		sf:SetTemplate()
+		local st = sf.Text or _G.ScriptErrorsFrameScrollFrameText
+		if st and st.FontTemplate then st:FontTemplate(nil, 13) end
+		sf:OffsetFrameLevel(2)
+		if sf.ScrollBar then
+			S:HandleTrimScrollBar(sf.ScrollBar)
+			sf.ScrollBar:Point('TOPLEFT', sf, 'TOPRIGHT', 4, 2)
+			sf.ScrollBar:Point('BOTTOMLEFT', sf, 'BOTTOMRIGHT', 4, 2)
+		end
+	end
 
 	for _, name in next, FrameTexs do
-		_G['ScriptErrorsFrame'..name]:SetTexture()
+		local tex = _G['ScriptErrorsFrame'..name]
+		if tex and tex.SetTexture then tex:SetTexture() end
 	end
 
 	-- Our Buttons
@@ -57,16 +64,17 @@ local function SkinOnShow()
 	end
 
 	-- Default Buttons
-	S:HandleButton(ScriptErrorsFrame.Reload)
-	S:HandleButton(E.Modern and ScriptErrorsFrame.CloseButton or ScriptErrorsFrame.Close)
-	S:HandleNextPrevButton(ScriptErrorsFrame.PreviousError)
-	S:HandleNextPrevButton(ScriptErrorsFrame.NextError)
+	if ScriptErrorsFrame.Reload then S:HandleButton(ScriptErrorsFrame.Reload) end
+	local closeBtn = E.Modern and ScriptErrorsFrame.CloseButton or ScriptErrorsFrame.Close
+	if closeBtn then S:HandleButton(closeBtn) end
+	if ScriptErrorsFrame.PreviousError then S:HandleNextPrevButton(ScriptErrorsFrame.PreviousError) end
+	if ScriptErrorsFrame.NextError then S:HandleNextPrevButton(ScriptErrorsFrame.NextError) end
 
 	S:Unhook(ScriptErrorsFrame, 'OnShow')
 end
 
 local function SkinTableAttributeDisplay(frame)
-	if frame.IsSkinned then return end
+	if not frame or frame.IsSkinned then return end
 
 	frame:StripTextures()
 	frame:SetTemplate('Transparent')

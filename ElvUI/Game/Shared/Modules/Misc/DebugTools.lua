@@ -44,6 +44,7 @@ end
 
 function D:ModifyErrorFrame()
 	local frame = _G.ScriptErrorsFrame
+	if not (frame and frame.ScrollFrame and frame.ScrollFrame.Text) then return end
 	frame.ScrollFrame.Text.cursorOffset = 0
 	frame.ScrollFrame.Text.cursorHeight = 0
 	frame.ScrollFrame.Text:SetScript('OnEditFocusGained', nil)

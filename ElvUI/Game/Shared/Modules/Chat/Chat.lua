@@ -2566,11 +2566,19 @@ function CH:ChatFrame_MessageEventHandler(frame, event, arg1, arg2, arg3, arg4, 
 end
 
 function CH:ChatFrame_ConfigEventHandler(...)
-	return _G.ChatFrameMixin.ConfigEventHandler(...)
+	if _G.ChatFrameMixin and _G.ChatFrameMixin.ConfigEventHandler then
+		return _G.ChatFrameMixin.ConfigEventHandler(...)
+	elseif _G.ChatFrame_ConfigEventHandler then
+		return _G.ChatFrame_ConfigEventHandler(...)
+	end
 end
 
 function CH:ChatFrame_SystemEventHandler(...)
-	return _G.ChatFrameMixin.SystemEventHandler(...)
+	if _G.ChatFrameMixin and _G.ChatFrameMixin.SystemEventHandler then
+		return _G.ChatFrameMixin.SystemEventHandler(...)
+	elseif _G.ChatFrame_SystemEventHandler then
+		return _G.ChatFrame_SystemEventHandler(...)
+	end
 end
 
 function CH:ChatFrame_OnEvent(frame, ...)

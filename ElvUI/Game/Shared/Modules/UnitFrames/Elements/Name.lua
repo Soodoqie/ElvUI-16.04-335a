@@ -15,6 +15,7 @@ function UF:UpdateNameSettings(frame)
 	local db = frame.db
 
 	local name = frame.Name
+	if not name then return end
 	if not db.power or not db.power.enable or not db.power.hideonnpc then
 		local attachPoint = UF:GetObjectAnchorPoint(frame, db.name.attachTextTo)
 		name:ClearAllPoints()

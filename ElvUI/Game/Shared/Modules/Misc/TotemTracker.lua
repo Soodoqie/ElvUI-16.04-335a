@@ -16,7 +16,8 @@ local classic = { 2, 1, 3, 4 } -- we need to swap 1/2 on era
 function TM:UpdateButton(button, totem)
 	if not (button and totem) then return end
 
-	local slot = (E.Modern and totem.slot) or totem
+	local slot = (type(totem) == 'table' and (totem.slot or (totem.GetID and totem:GetID()))) or totem
+	if type(slot) ~= 'number' or slot < 1 or slot > 4 then return end
 	local _, _, startTime, duration, icon = GetTotemInfo(slot)
 
 	if startTime then
@@ -63,7 +64,7 @@ function TM:Update()
 		end
 	else
 		for i = 1, MAX_TOTEMS do
-			TM:UpdateButton(TM.bar[priority[i]], _G['TotemFrameTotem'..i] or classic[i])
+			TM:UpdateButton(TM.bar[priority[i]], classic[i] or i)
 		end
 	end
 end

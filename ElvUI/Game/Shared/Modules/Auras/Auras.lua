@@ -873,7 +873,9 @@ function A:CreateAuraHeader(filter)
 	header.visibility:SetScript('OnEvent', A.Visibility_OnEvent) -- dont put this on the main frame
 	header.visibility.frame = header
 
-	RegisterAttributeDriver(header, 'unit', '[vehicleui] vehicle; player')
+	if not is335 and RegisterAttributeDriver then
+		RegisterAttributeDriver(header, 'unit', '[vehicleui] vehicle; player')
+	end
 
 	if E.Mists then -- only client with this header that has pet battles
 		SecureHandlerSetFrameRef(header.visibility, 'AuraHeader', header)

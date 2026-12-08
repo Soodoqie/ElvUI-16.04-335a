@@ -1113,17 +1113,30 @@ local function SkinClassicPaperDollFrame()
 		runeIcon:SetInside()
 	end
 
-	_G.CharacterModelFrame:CreateBackdrop('Transparent')
-	_G.CharacterModelFrame.backdrop:Point('TOPLEFT', -2, 4)
-	_G.CharacterModelFrame.backdrop:Point('BOTTOMRIGHT', _G.CharacterAttributesFrame, 2, -10)
+	if _G.CharacterModelFrame then
+		_G.CharacterModelFrame:CreateBackdrop('Transparent')
+		_G.CharacterModelFrame.backdrop:Point('TOPLEFT', -2, 4)
+		if _G.CharacterAttributesFrame then
+			_G.CharacterModelFrame.backdrop:Point('BOTTOMRIGHT', _G.CharacterAttributesFrame, 2, -10)
+		else
+			_G.CharacterModelFrame.backdrop:Point('BOTTOMRIGHT', 2, -10)
+		end
+	end
 
-	S:HandleRotateButton(_G.CharacterModelFrameRotateLeftButton)
-	S:HandleRotateButton(_G.CharacterModelFrameRotateRightButton)
+	if _G.CharacterModelFrameRotateLeftButton then
+		S:HandleRotateButton(_G.CharacterModelFrameRotateLeftButton)
+		_G.CharacterModelFrameRotateLeftButton:Point('TOPLEFT', E.Classic and 3 or 0, E.Classic and -3 or 2) -- tbc and wrath keep it clear of the title dropdown
+	end
+	if _G.CharacterModelFrameRotateRightButton then
+		S:HandleRotateButton(_G.CharacterModelFrameRotateRightButton)
+		if _G.CharacterModelFrameRotateLeftButton then
+			_G.CharacterModelFrameRotateRightButton:Point('TOPLEFT', _G.CharacterModelFrameRotateLeftButton, 'TOPRIGHT', 3, 0)
+		end
+	end
 
-	_G.CharacterModelFrameRotateLeftButton:Point('TOPLEFT', E.Classic and 3 or 0, E.Classic and -3 or 2) -- tbc and wrath keep it clear of the title dropdown
-	_G.CharacterModelFrameRotateRightButton:Point('TOPLEFT', _G.CharacterModelFrameRotateLeftButton, 'TOPRIGHT', 3, 0)
-
-	_G.CharacterAttributesFrame:StripTextures()
+	if _G.CharacterAttributesFrame then
+		_G.CharacterAttributesFrame:StripTextures()
+	end
 
 	HandleResistanceFrame('MagicResFrame')
 

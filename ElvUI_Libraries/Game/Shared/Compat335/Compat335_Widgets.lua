@@ -585,6 +585,13 @@ local function patchCooldownMT(mt)
 	inject(mt, 'GetCooldownDuration', function(self)
 		return (self._compatCDDur or 0) * 1000
 	end)
+	inject(mt, 'Clear', function(self)
+		self._compatCDStart = 0
+		self._compatCDDur = 0
+		if self.SetCooldown then
+			self:SetCooldown(0, 0)
+		end
+	end)
 	inject(mt, 'SetCooldownFromDurationObject', function(self, durObj)
 		if type(durObj) == 'table' and durObj.start and durObj.duration and self.SetCooldown then
 			self:SetCooldown(durObj.start, durObj.duration)
