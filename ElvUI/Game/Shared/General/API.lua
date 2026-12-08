@@ -280,6 +280,9 @@ function E:ClassColor(classToken, usePriestColor)
 
 	local color = custom or _G.RAID_CLASS_COLORS[classToken]
 	if type(color) ~= 'table' then return end
+	if not color.WrapTextInColorCode then
+		E:VerifyColorTable(color, true)
+	end
 
 	if not color.colorStr then
 		color.colorStr = E:RGBToHex(color.r, color.g, color.b, 'ff')

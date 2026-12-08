@@ -1506,6 +1506,13 @@ function S:HandleDropDownBox(frame, width, template, old)
 		frame:OffsetFrameLevel(2)
 	end
 
+	if not old and _G.ElvUI_Compat335 then
+		local frameName = frame.GetName and frame:GetName()
+		if frameName and (_G[frameName..'Button'] or _G[frameName..'_Button']) then
+			old = true
+		end
+	end
+
 	if not old then
 		if frame.Arrow then -- most dropdowns
 			frame.Arrow:SetAlpha(0)
@@ -1530,17 +1537,21 @@ function S:HandleDropDownBox(frame, width, template, old)
 		local icon = frame.Icon
 
 		frame.backdrop:Point('TOPLEFT', 20, -2)
-		frame.backdrop:Point('BOTTOMRIGHT', button, 'BOTTOMRIGHT', 2, -2)
+		if button then
+			frame.backdrop:Point('BOTTOMRIGHT', button, 'BOTTOMRIGHT', 2, -2)
 
-		button:ClearAllPoints()
-		button:Point('RIGHT', frame, 'RIGHT', -10, 3)
+			button:ClearAllPoints()
+			button:Point('RIGHT', frame, 'RIGHT', -10, 3)
 
-		button.SetPoint = E.noop
-		S:HandleNextPrevButton(button, 'down')
+			button.SetPoint = E.noop
+			S:HandleNextPrevButton(button, 'down')
 
-		if text then
-			text:ClearAllPoints()
-			text:Point('RIGHT', button, 'LEFT', -2, 0)
+			if text then
+				text:ClearAllPoints()
+				text:Point('RIGHT', button, 'LEFT', -2, 0)
+			end
+		else
+			frame.backdrop:Point('BOTTOMRIGHT', 0, 2)
 		end
 
 		if icon then

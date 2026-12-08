@@ -1412,13 +1412,16 @@ local function SkinSkillFrame()
 	elseif not (E.Modern or E.Mists) and _G.SkillFrame then -- mists has no skill tab
 		_G.SkillFrame:StripTextures()
 
-		_G.SkillFrameExpandButtonFrame:DisableDrawLayer('BACKGROUND')
-		_G.SkillFrameCollapseAllButton:GetNormalTexture():Size(15)
-		_G.SkillFrameCollapseAllButton:Point('LEFT', _G.SkillFrameExpandTabLeft, 'RIGHT', -40, -3)
-		_G.SkillFrameCollapseAllButton:SetHighlightTexture(E.ClearTexture)
-
-		S:HandleCollapseTexture(_G.SkillFrameCollapseAllButton, nil, true)
-		_G.SkillFrameCancelButton:Kill() -- Random duplicate close button
+		if _G.SkillFrameExpandButtonFrame then _G.SkillFrameExpandButtonFrame:DisableDrawLayer('BACKGROUND') end
+		if _G.SkillFrameCollapseAllButton then
+			if _G.SkillFrameCollapseAllButton:GetNormalTexture() then _G.SkillFrameCollapseAllButton:GetNormalTexture():Size(15) end
+			if _G.SkillFrameExpandTabLeft then _G.SkillFrameCollapseAllButton:Point('LEFT', _G.SkillFrameExpandTabLeft, 'RIGHT', -40, -3) end
+			_G.SkillFrameCollapseAllButton:SetHighlightTexture(E.ClearTexture)
+			S:HandleCollapseTexture(_G.SkillFrameCollapseAllButton, nil, true)
+		end
+		if _G.SkillFrameCancelButton then
+			_G.SkillFrameCancelButton:Kill() -- Random duplicate close button
+		end
 
 		for i = 1, _G.SKILLS_TO_DISPLAY do
 			local bar = _G['SkillRankFrame'..i]
@@ -1450,11 +1453,15 @@ local function SkinSkillFrame()
 		_G.SkillDetailStatusBar:SetStatusBarTexture(E.media.normTex)
 		E:RegisterStatusBar(_G.SkillDetailStatusBar)
 
-		S:HandleCloseButton(_G.SkillDetailStatusBarUnlearnButton)
-		_G.SkillDetailStatusBarUnlearnButton:CreateBackdrop('Transparent')
-		_G.SkillDetailStatusBarUnlearnButton:Size(26)
-		_G.SkillDetailStatusBarUnlearnButton:Point('LEFT', _G.SkillDetailStatusBarBorder, 'RIGHT', 5, 0)
-		_G.SkillDetailStatusBarUnlearnButton:SetHitRectInsets(0, 0, 0, 0)
+		if _G.SkillDetailStatusBarUnlearnButton then
+			S:HandleCloseButton(_G.SkillDetailStatusBarUnlearnButton)
+			_G.SkillDetailStatusBarUnlearnButton:CreateBackdrop('Transparent')
+			_G.SkillDetailStatusBarUnlearnButton:Size(26)
+			if _G.SkillDetailStatusBarBorder then
+				_G.SkillDetailStatusBarUnlearnButton:Point('LEFT', _G.SkillDetailStatusBarBorder, 'RIGHT', 5, 0)
+			end
+			_G.SkillDetailStatusBarUnlearnButton:SetHitRectInsets(0, 0, 0, 0)
+		end
 	end
 end
 

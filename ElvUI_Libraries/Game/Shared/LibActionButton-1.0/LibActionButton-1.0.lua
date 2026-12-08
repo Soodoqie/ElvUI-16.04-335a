@@ -2539,7 +2539,9 @@ end
 local function OnCooldownDone(self, requireCooldownUpdate)
 	local button = self:GetParent()
 
-	self:SetScript("OnCooldownDone", nil)
+	if self.HasScript and self:HasScript("OnCooldownDone") then
+		self:SetScript("OnCooldownDone", nil)
+	end
 
 	lib.callbacks:Fire("OnCooldownDone", button, self)
 
@@ -2609,14 +2611,18 @@ else
 			end
 
 			CooldownFrame_Set(self.cooldown, locStart, locDuration, true, true, modRate)
-			self.cooldown:SetScript("OnCooldownDone", OnCooldownDone, false)
+			if self.cooldown.HasScript and self.cooldown:HasScript("OnCooldownDone") then
+				self.cooldown:SetScript("OnCooldownDone", OnCooldownDone, false)
+			end
 			ClearChargeCooldown(self)
 		else
 			if self.cooldown.currentCooldownType ~= _G.COOLDOWN_TYPE_NORMAL then
 				self.cooldown.currentCooldownType = _G.COOLDOWN_TYPE_NORMAL
 			end
 
-			self.cooldown:SetScript("OnCooldownDone", OnCooldownDone, hasLocCooldown)
+			if self.cooldown.HasScript and self.cooldown:HasScript("OnCooldownDone") then
+				self.cooldown:SetScript("OnCooldownDone", OnCooldownDone, hasLocCooldown)
+			end
 
 			if charges and maxCharges and maxCharges > 1 and charges < maxCharges then
 				StartChargeCooldown(self, chargeStart, chargeDuration, chargeModRate)

@@ -127,6 +127,7 @@ if not _G.PLAYER_DIFFICULTY3 then _G.PLAYER_DIFFICULTY3 = 'Raid Finder' end
 if not _G.PLAYER_DIFFICULTY6 then _G.PLAYER_DIFFICULTY6 = 'Mythic' end
 if not _G.WEEKLY then _G.WEEKLY = 'Weekly' end
 if not _G.DAILY then _G.DAILY = 'Daily' end
+if not _G.NOT_APPLICABLE then _G.NOT_APPLICABLE = 'N/A' end
 if not _G.RESET then _G.RESET = 'Reset' end
 if not _G.LinkTypes then
 	_G.LinkTypes = {
@@ -598,6 +599,31 @@ if not _G.ColorMixin then
 		return '|c' .. self:GenerateHexColor() .. tostring(text or '') .. '|r'
 	end
 	_G.ColorMixin = ColorMixin
+end
+
+-- Ensure Blizzard 3.3.5a plain color tables expose ColorMixin methods (WrapTextInColorCode, GetRGB, etc.)
+do
+	local cm = _G.ColorMixin
+	local function ensureColorMixin(tbl)
+		if type(tbl) == 'table' and tbl.r and not tbl.WrapTextInColorCode then
+			for k, v in pairs(cm) do
+				if tbl[k] == nil then tbl[k] = v end
+			end
+		end
+	end
+	if _G.RAID_CLASS_COLORS then
+		for _, c in pairs(_G.RAID_CLASS_COLORS) do ensureColorMixin(c) end
+	end
+	if _G.ITEM_QUALITY_COLORS then
+		for _, c in pairs(_G.ITEM_QUALITY_COLORS) do ensureColorMixin(c) end
+	end
+	for _, key in ipairs({
+		'NORMAL_FONT_COLOR', 'HIGHLIGHT_FONT_COLOR', 'RED_FONT_COLOR', 'GREEN_FONT_COLOR',
+		'GRAY_FONT_COLOR', 'YELLOW_FONT_COLOR', 'ORANGE_FONT_COLOR', 'WHITE_FONT_COLOR',
+		'PASSIVE_SPELL_FONT_COLOR', 'BATTLENET_FONT_COLOR',
+	}) do
+		ensureColorMixin(_G[key])
+	end
 end
 
 if not _G.CreateColor then

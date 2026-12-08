@@ -1945,3 +1945,67 @@ if not _G.UnitRealmRelationship then
 		return _G.LE_REALM_RELATION_SAME
 	end
 end
+
+-- RegisterAttributeDriver / UnregisterAttributeDriver (added in 4.0; map state-* to 3.3.5a RegisterStateDriver)
+if not _G.RegisterAttributeDriver then
+	function _G.RegisterAttributeDriver(frame, attribute, values)
+		if not frame or type(attribute) ~= 'string' then return end
+		if strsub(attribute, 1, 6) == 'state-' and _G.RegisterStateDriver then
+			return _G.RegisterStateDriver(frame, strsub(attribute, 7), values)
+		end
+	end
+end
+if not _G.UnregisterAttributeDriver then
+	function _G.UnregisterAttributeDriver(frame, attribute)
+		if not frame or type(attribute) ~= 'string' then return end
+		if strsub(attribute, 1, 6) == 'state-' and _G.UnregisterStateDriver then
+			return _G.UnregisterStateDriver(frame, strsub(attribute, 7))
+		end
+	end
+end
+
+-- IsPlayerMoving (added in 4.0; derive from 3.3.5a GetUnitSpeed)
+if not _G.IsPlayerMoving then
+	function _G.IsPlayerMoving()
+		return (_G.GetUnitSpeed and _G.GetUnitSpeed('player') or 0) > 0
+	end
+end
+
+-- GetAverageItemLevel (added in 4.0; compute equipped average iLvl across Wrath slots)
+if not _G.GetAverageItemLevel then
+	function _G.GetAverageItemLevel()
+		local GetInventoryItemLink = _G.GetInventoryItemLink
+		local GetItemInfo = _G.GetItemInfo
+		if not GetInventoryItemLink or not GetItemInfo then return 0, 0, 0 end
+
+		local total, slots = 0, 0
+		local mainHand2H = false
+		for slot = 1, 18 do
+			if slot ~= 4 then -- skip shirt
+				local link = GetInventoryItemLink('player', slot)
+				if link then
+					local _, _, _, iLvl, _, _, _, _, equipLoc = GetItemInfo(link)
+					if iLvl and iLvl > 0 then
+						total = total + iLvl
+						slots = slots + 1
+						if slot == 16 and equipLoc == 'INVTYPE_2HWEAPON' then
+							mainHand2H = true
+						end
+					end
+				end
+			end
+		end
+		if mainHand2H and not GetInventoryItemLink('player', 17) then
+			local link16 = GetInventoryItemLink('player', 16)
+			if link16 then
+				local _, _, _, iLvl = GetItemInfo(link16)
+				if iLvl and iLvl > 0 then
+					total = total + iLvl
+					slots = slots + 1
+				end
+			end
+		end
+		local avg = slots > 0 and (total / slots) or 0
+		return avg, avg, avg
+	end
+end

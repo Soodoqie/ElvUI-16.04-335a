@@ -54,13 +54,27 @@ function AB:StyleShapeShift()
 		if i > numForms then
 			break
 		else
-			local texture, isActive, isCastable, spellID = GetShapeshiftFormInfo(i)
-			if isActive and spellID == 51713 then -- fix active state for Shadow Dance on Mists
-				local _, duration = GetShapeshiftFormCooldown(i)
-				isActive = duration ~= 0
+			if not button then
+				if not InCombatLockdown() then
+					AB:AdjustMaxStanceButtons()
+					button = _G['ElvUI_StanceBarButton'..i]
+				end
+				if not button then break end
 			end
 
-			button.icon:SetTexture(((darken or not isActive) and spellID and GetSpellTexture(spellID)) or WispSplode)
+			local texture, isActive, isCastable, spellID
+			if _G.ElvUI_Compat335 then
+				local _
+				texture, _, isActive, isCastable = GetShapeshiftFormInfo(i)
+				button.icon:SetTexture(texture or WispSplode)
+			else
+				texture, isActive, isCastable, spellID = GetShapeshiftFormInfo(i)
+				if isActive and spellID == 51713 then -- fix active state for Shadow Dance on Mists
+					local _, duration = GetShapeshiftFormCooldown(i)
+					isActive = duration ~= 0
+				end
+				button.icon:SetTexture(((darken or not isActive) and spellID and GetSpellTexture(spellID)) or WispSplode)
+			end
 			button.icon:SetInside()
 
 			if not button.useMasque then

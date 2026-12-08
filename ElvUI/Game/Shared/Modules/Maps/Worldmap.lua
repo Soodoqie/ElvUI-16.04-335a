@@ -14,7 +14,7 @@ local PlayerMovementFrameFader = PlayerMovementFrameFader
 
 local GetCVar = C_CVar.GetCVar
 
-local NOT_APPLICABLE = NOT_APPLICABLE
+local NOT_APPLICABLE = NOT_APPLICABLE or 'N/A'
 local MOUSE_LABEL = _G.MOUSE_LABEL:gsub('|[TA].-|[ta]','')
 
 local CoordsHolder
@@ -49,7 +49,9 @@ function M:SetSmallWorldMap()
 		WorldMapFrame:EnableKeyboard(false)
 		WorldMapFrame:SetScale(smallerMapScale)
 
-		_G.WorldMapTooltip:OffsetFrameLevel(100, WorldMapFrame.ScrollContainer)
+		if _G.WorldMapTooltip then
+			_G.WorldMapTooltip:OffsetFrameLevel(100, WorldMapFrame.ScrollContainer or _G.WorldMapDetailFrame or WorldMapFrame)
+		end
 	elseif not WorldMapFrame:IsMaximized() then
 		WorldMapFrame:ClearAllPoints()
 		WorldMapFrame:Point('TOPLEFT', E.UIParent, 'TOPLEFT', 16, -94)
@@ -85,10 +87,32 @@ function M:UpdateCoords(OnShow)
 	local WorldMapFrame = _G.WorldMapFrame
 	if not WorldMapFrame:IsShown() then return end
 
-	if WorldMapFrame.ScrollContainer:IsMouseOver() then
-		local x, y = WorldMapFrame.ScrollContainer:GetNormalizedCursorPosition()
-		if x and y and x >= 0 and y >= 0 then
-			CoordsHolder.mouseCoords:SetFormattedText('%s:   %.2f, %.2f', MOUSE_LABEL, x * 100, y * 100)
+	local sc = WorldMapFrame.ScrollContainer
+	if sc and sc.IsMouseOver and sc.GetNormalizedCursorPosition then
+		if sc:IsMouseOver() then
+			local x, y = sc:GetNormalizedCursorPosition()
+			if x and y and x >= 0 and y >= 0 then
+				CoordsHolder.mouseCoords:SetFormattedText('%s:   %.2f, %.2f', MOUSE_LABEL, x * 100, y * 100)
+			else
+				CoordsHolder.mouseCoords:SetText('')
+			end
+		else
+			CoordsHolder.mouseCoords:SetText('')
+		end
+	elseif _G.WorldMapDetailFrame and _G.WorldMapDetailFrame:IsMouseOver() then
+		local detail = _G.WorldMapDetailFrame
+		local scale = detail:GetEffectiveScale()
+		local left, top = detail:GetLeft(), detail:GetTop()
+		local width, height = detail:GetWidth(), detail:GetHeight()
+		if scale and scale > 0 and left and top and width and width > 0 and height and height > 0 then
+			local cx, cy = _G.GetCursorPosition()
+			local x = (cx / scale - left) / width
+			local y = (top - cy / scale) / height
+			if x >= 0 and x <= 1 and y >= 0 and y <= 1 then
+				CoordsHolder.mouseCoords:SetFormattedText('%s:   %.2f, %.2f', MOUSE_LABEL, x * 100, y * 100)
+			else
+				CoordsHolder.mouseCoords:SetText('')
+			end
 		else
 			CoordsHolder.mouseCoords:SetText('')
 		end
@@ -119,8 +143,9 @@ function M:PositionCoords()
 		M:CreateCoordsHolder()
 	end
 
+	local mapAnchor = _G.WorldMapFrame.ScrollContainer or _G.WorldMapDetailFrame or _G.WorldMapFrame
 	CoordsHolder.playerCoords:ClearAllPoints()
-	CoordsHolder.playerCoords:Point(position, _G.WorldMapFrame.ScrollContainer, position, x + xOffset, y + yOffset)
+	CoordsHolder.playerCoords:Point(position, mapAnchor, position, x + xOffset, y + yOffset)
 	CoordsHolder.mouseCoords:ClearAllPoints()
 	CoordsHolder.mouseCoords:Point(position, CoordsHolder.playerCoords, INVERTED_POINTS[position], 0, y)
 end
