@@ -2009,3 +2009,35 @@ if not _G.GetAverageItemLevel then
 		return avg, avg, avg
 	end
 end
+
+-- CooldownFrame_Set / CooldownFrame_Clear (renamed from CooldownFrame_SetTimer in 7.0)
+if not _G.CooldownFrame_Clear then
+	function _G.CooldownFrame_Clear(self)
+		if not self then return end
+		if self.Clear then
+			self:Clear()
+		else
+			self:Hide()
+		end
+	end
+end
+
+if not _G.CooldownFrame_Set then
+	function _G.CooldownFrame_Set(self, start, duration, enable, forceShowDrawEdge, modRate)
+		if not self then return end
+		local en = (enable == true and 1) or (enable == false and 0) or tonumber(enable) or 0
+		if en > 0 and start and duration and start > 0 and duration > 0 then
+			if self.SetDrawEdge and forceShowDrawEdge ~= nil then
+				self:SetDrawEdge(forceShowDrawEdge and true or false)
+			end
+			if _G.CooldownFrame_SetTimer then
+				_G.CooldownFrame_SetTimer(self, start, duration, en)
+			else
+				self:SetCooldown(start, duration)
+				self:Show()
+			end
+		else
+			_G.CooldownFrame_Clear(self)
+		end
+	end
+end
