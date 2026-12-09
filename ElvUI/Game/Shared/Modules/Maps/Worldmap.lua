@@ -31,6 +31,122 @@ local INVERTED_POINTS = {
 local smallerMapScale = 0.8
 local worldMapStrata = E.Modern and 'MEDIUM' or 'HIGH'
 
+local function SyncWorldMapDropDown(list)
+	if not list then return end
+	if E.global and E.global.general and E.global.general.smallerWorldMap then
+		local uiScale = _G.UIParent and _G.UIParent.GetScale and _G.UIParent:GetScale()
+		if uiScale and list.GetScale and list.SetScale and list:GetScale() ~= uiScale then
+			list:SetScale(uiScale)
+		end
+	end
+	if _G.WorldMapFrame and _G.WorldMapFrame:IsShown() then
+		if list.SetFrameStrata then
+			list:SetFrameStrata('FULLSCREEN_DIALOG')
+		end
+		local mapLevel = (_G.WorldMapFrame.GetFrameLevel and _G.WorldMapFrame:GetFrameLevel()) or 0
+		if list.GetFrameLevel and list.SetFrameLevel then
+			local listLevel = list:GetFrameLevel() or 0
+			if listLevel <= mapLevel + 5 then
+				listLevel = mapLevel + 20
+				list:SetFrameLevel(listLevel)
+			end
+			local listName = list.GetName and list:GetName()
+			if listName then
+				local bd1 = _G[listName..'Backdrop']
+				local bd2 = _G[listName..'MenuBackdrop']
+				if bd1 and bd1.SetFrameLevel then bd1:SetFrameLevel(listLevel) end
+				if bd2 and bd2.SetFrameLevel then bd2:SetFrameLevel(listLevel) end
+				local numBtns = list.numButtons or _G.UIDROPDOWNMENU_MAXBUTTONS or 32
+				for i = 1, numBtns do
+					local btn = _G[listName..'Button'..i]
+					if btn then
+						if btn.SetFrameLevel and (btn:GetFrameLevel() or 0) <= listLevel then
+							btn:SetFrameLevel(listLevel + 2)
+						end
+						if btn.EnableMouse then
+							btn:EnableMouse(true)
+						end
+					end
+				end
+			end
+		end
+	end
+end
+
+local function BlobFrameHide()
+	M.blobWasVisible = nil
+end
+
+local function BlobFrameShow()
+	M.blobWasVisible = true
+end
+
+function M:PLAYER_REGEN_ENABLED()
+	local blob = _G.WorldMapBlobFrame
+	local detail = _G.WorldMapDetailFrame
+	local WorldMapFrame = _G.WorldMapFrame
+	if not (blob and detail and WorldMapFrame) then return end
+
+	blob.SetFrameLevel = nil
+	blob.SetScale = nil
+	blob.Hide = nil
+	blob.Show = nil
+
+	local frameLevel = (detail:GetFrameLevel() or 1) + 1
+	blob:SetParent(WorldMapFrame)
+	blob:ClearAllPoints()
+	blob:SetPoint('TOPLEFT', detail)
+	local settings = _G.WORLDMAP_SETTINGS
+	blob:SetScale(self.blobNewScale or (settings and settings.size) or 1)
+	blob:SetFrameLevel(frameLevel)
+	blob:SetFrameLevel(frameLevel)
+
+	if self.blobWasVisible then
+		blob:Show()
+	end
+
+	if settings and settings.selectedQuest and blob.DrawQuestBlob then
+		blob:DrawQuestBlob(settings.selectedQuest.questId, false)
+	end
+
+	if self.blobWasVisible then
+		if _G.WorldMapBlobFrame_CalculateHitTranslations then
+			_G.WorldMapBlobFrame_CalculateHitTranslations()
+		end
+		if settings and settings.selectedQuest and not settings.selectedQuest.completed and blob.DrawQuestBlob then
+			blob:DrawQuestBlob(settings.selectedQuest.questId, true)
+		end
+	end
+end
+
+function M:PLAYER_REGEN_DISABLED()
+	local blob = _G.WorldMapBlobFrame
+	local WorldMapFrame = _G.WorldMapFrame
+	if not (blob and WorldMapFrame) then return end
+
+	self.blobWasVisible = WorldMapFrame:IsShown() and blob:IsShown()
+	blob:SetParent(nil)
+	blob:ClearAllPoints()
+	blob:SetPoint('TOP', _G.UIParent, 'BOTTOM')
+	blob:Hide()
+	blob.Hide = BlobFrameHide
+	blob.Show = BlobFrameShow
+	blob.SetFrameLevel = E.noop
+	blob.SetScale = E.noop
+	self.blobNewScale = nil
+end
+
+function M:ToggleMapFramerate()
+	local WorldMapFrame = _G.WorldMapFrame
+	local settings = _G.WORLDMAP_SETTINGS
+	if not WorldMapFrame then return end
+	if not settings or settings.size == _G.WORLDMAP_FULLMAP_SIZE or settings.size == _G.WORLDMAP_QUESTLIST_SIZE then
+		WorldMapFrame:SetAttribute('UIPanelLayout-area', 'center')
+		WorldMapFrame:SetAttribute('UIPanelLayout-allowOtherPanels', true)
+		WorldMapFrame:SetScale(1)
+	end
+end
+
 -- Blizzards maximize rebuilds the canvas after our resize, calling map methods from this hook taints SetPassThroughButtons
 function M:SetLargeWorldMap()
 	local WorldMapFrame = _G.WorldMapFrame
@@ -41,6 +157,15 @@ end
 
 function M:SetSmallWorldMap()
 	local WorldMapFrame = _G.WorldMapFrame
+	if _G.ElvUI_Compat335 then
+		WorldMapFrame:SetFrameStrata(worldMapStrata)
+		WorldMapFrame:SetScale(1)
+		if _G.WorldMapTooltip then
+			_G.WorldMapTooltip:OffsetFrameLevel(100, _G.WorldMapDetailFrame or WorldMapFrame)
+		end
+		return
+	end
+
 	WorldMapFrame:SetParent(E.UIParent)
 	WorldMapFrame:SetFrameStrata(worldMapStrata)
 
@@ -328,21 +453,87 @@ function M:Initialize()
 	if E.global.general.smallerWorldMap then
 		smallerMapScale = E.global.general.smallerWorldMapScale
 
-		if WorldMapFrame.BlackoutFrame then
-			if WorldMapFrame.BlackoutFrame.Blackout then
-				WorldMapFrame.BlackoutFrame.Blackout:SetTexture()
+		if _G.ElvUI_Compat335 then
+			if _G.BlackoutWorld then
+				_G.BlackoutWorld:SetTexture(nil)
 			end
-			WorldMapFrame.BlackoutFrame:EnableMouse(false)
-		end
 
-		if E.Modern then
-			self:SecureHook(WorldMapFrame, 'Maximize', 'SetLargeWorldMap')
-			self:SecureHook(WorldMapFrame, 'Minimize', 'SetSmallWorldMap')
-			self:SecureHook(WorldMapFrame, 'SynchronizeDisplayState')
-			self:SecureHook(WorldMapFrame, 'UpdateMaximizedSize')
-		elseif SetUIPanelAttribute then
-			SetUIPanelAttribute(_G.WorldMapFrame, 'area', 'center')
-			SetUIPanelAttribute(_G.WorldMapFrame, 'allowOtherPanels', true)
+			WorldMapFrame:EnableMouse(false)
+			WorldMapFrame.EnableMouse = E.noop
+
+			WorldMapFrame:SetParent(E.UIParent)
+			WorldMapFrame.SetParent = E.noop
+
+			WorldMapFrame:EnableKeyboard(false)
+			WorldMapFrame.EnableKeyboard = E.noop
+
+			if SetUIPanelAttribute then
+				SetUIPanelAttribute(WorldMapFrame, 'area', 'center')
+				SetUIPanelAttribute(WorldMapFrame, 'allowOtherPanels', true)
+			end
+			if WorldMapFrame.SetAttribute then
+				WorldMapFrame:SetAttribute('UIPanelLayout-area', 'center')
+				WorldMapFrame:SetAttribute('UIPanelLayout-allowOtherPanels', true)
+			end
+			WorldMapFrame:SetScale(1)
+
+			if _G.ToggleMapFramerate then
+				self:SecureHook('ToggleMapFramerate')
+			end
+
+			if _G.WorldMapDetailFrame then
+				hooksecurefunc(_G.WorldMapDetailFrame, 'SetScale', function(_, scale)
+					self.blobNewScale = scale
+				end)
+			end
+
+			if _G.WorldMapBlobFrame then
+				self:RegisterEvent('PLAYER_REGEN_ENABLED')
+				self:RegisterEvent('PLAYER_REGEN_DISABLED')
+			end
+
+			if _G.WorldMapQuestPOI_OnLeave then
+				self:RawHook('WorldMapQuestPOI_OnLeave', function()
+					if _G.WorldMapPOIFrame then _G.WorldMapPOIFrame.allowBlobTooltip = true end
+					if _G.WorldMapTooltip then _G.WorldMapTooltip:Hide() end
+				end, true)
+			end
+		else
+			if WorldMapFrame.BlackoutFrame then
+				if WorldMapFrame.BlackoutFrame.Blackout then
+					WorldMapFrame.BlackoutFrame.Blackout:SetTexture()
+				end
+				WorldMapFrame.BlackoutFrame:EnableMouse(false)
+			end
+
+			if E.Modern then
+				self:SecureHook(WorldMapFrame, 'Maximize', 'SetLargeWorldMap')
+				self:SecureHook(WorldMapFrame, 'Minimize', 'SetSmallWorldMap')
+				self:SecureHook(WorldMapFrame, 'SynchronizeDisplayState')
+				self:SecureHook(WorldMapFrame, 'UpdateMaximizedSize')
+			elseif SetUIPanelAttribute then
+				SetUIPanelAttribute(_G.WorldMapFrame, 'area', 'center')
+				SetUIPanelAttribute(_G.WorldMapFrame, 'allowOtherPanels', true)
+			end
+		end
+	end
+
+	if _G.ElvUI_Compat335 then
+		for i = 1, 2 do
+			local ddList = _G['DropDownList'..i]
+			if ddList and not ddList._elvWorldMapHooked then
+				ddList:HookScript('OnShow', SyncWorldMapDropDown)
+				ddList._elvWorldMapHooked = true
+			end
+		end
+		if _G.ToggleDropDownMenu and not self._elvToggleDDHooked then
+			self._elvToggleDDHooked = true
+			hooksecurefunc('ToggleDropDownMenu', function(level)
+				local ddList = _G['DropDownList'..(level or 1)]
+				if ddList and ddList:IsShown() then
+					SyncWorldMapDropDown(ddList)
+				end
+			end)
 		end
 	end
 
