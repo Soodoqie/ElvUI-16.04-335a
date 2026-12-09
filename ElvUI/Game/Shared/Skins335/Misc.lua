@@ -98,14 +98,20 @@ S:AddCallback("Skin_Misc", function()
 	end
 
 	local function UpdateGameMenuLayout()
+		GameMenuFrame._elv335LayoutManaged = true
+
 		local feedbackButton = GetFeedbackButton()
 		if feedbackButton then
 			feedbackButton:SetScript("OnShow", nil)
 		end
 
-		KillBlizzardAddonsButton()
+		local addonsButton = _G.ElvUI_AddonListButton or GetBlizzardAddonsButton()
+		if _G.ElvUI_AddonListButton then
+			KillBlizzardAddonsButton()
+		end
 
 		local voiceButton = GetVoiceChatButton()
+		local elvBtn = _G.ElvUI_GameMenuButton or _G.ElvUI_MenuButton or GameMenuFrame.ElvUI
 
 		-- Формируем полный список кнопок в точном порядке для WoW Prime
 		local menuButtons = {
@@ -118,9 +124,9 @@ S:AddCallback("Skin_Misc", function()
 			_G.GameMenuButtonUIOptions,
 			_G.GameMenuButtonKeybindings,
 			_G.GameMenuButtonMacros,
-			_G.ElvUI_AddonListButton,
+			addonsButton,
 
-			_G.ElvUI_MenuButton,
+			elvBtn,
 
 			_G.GameMenuButtonLogout,
 			_G.GameMenuButtonQuit,
@@ -149,7 +155,7 @@ S:AddCallback("Skin_Misc", function()
 					-- Дополнительный разделительный отступ перед группами кнопок
 					if lastButton == feedbackButton and button == _G.GameMenuButtonOptions then
 						offsetY = -12
-					elseif lastButton == _G.ElvUI_MenuButton and button == _G.GameMenuButtonLogout then
+					elseif (lastButton == elvBtn or (not elvBtn and lastButton == addonsButton)) and button == _G.GameMenuButtonLogout then
 						offsetY = -12
 					end
 

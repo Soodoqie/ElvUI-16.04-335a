@@ -90,6 +90,13 @@ function AFK:SetAnimation(key)
 	model.startTime = GetTime()
 	model.isIdle = nil
 
+	if _G.ElvUI_Compat335 then
+		model:SetFacing(options.facing or 6)
+		model.animTime = 0
+		model.animSeq = options.id or 67
+		return
+	end
+
 	model:SetFacing(options.facing)
 	model:SetAnimation(options.id)
 
@@ -113,6 +120,17 @@ function AFK:SetAFK(status)
 			bottom.guild:SetFormattedText('%s - %s', guildName, guildRankName)
 		else
 			bottom.guild:SetText(L["No Guild"])
+		end
+
+		if _G.ElvUI_Compat335 and bottom.model then
+			if bottom.model.SetModelScale then bottom.model:SetModelScale(1) end
+			if bottom.model.RefreshUnit then
+				bottom.model:RefreshUnit()
+			else
+				bottom.model:SetUnit('player')
+			end
+			if bottom.model.SetModelScale then bottom.model:SetModelScale(0.8) end
+			bottom.model:SetFacing(6)
 		end
 
 		AFK:SetAnimation('wave')
@@ -290,8 +308,23 @@ function AFK:OnKeyDown(key)
 	end
 end
 
-function AFK:Model_OnUpdate()
+function AFK:Model_OnUpdate(elapsed)
 	if self.isIdle then return end
+
+	if _G.ElvUI_Compat335 then
+		self.animTime = (self.animTime or 0) + ((elapsed or 0) * 1000)
+		if self.SetSequenceTime then
+			self:SetSequenceTime(self.animSeq or 67, self.animTime)
+		end
+		if self.animTime >= ((self.duration or 3) * 1000) then
+			if self.SetSequenceTime then
+				self:SetSequenceTime(0, 0)
+			end
+			self.isIdle = true
+			AFK.animTimer = AFK:ScheduleTimer('SetAnimation', self.idleDuration or 30)
+		end
+		return
+	end
 
 	local timePassed = GetTime() - self.startTime
 	if timePassed >= self.duration then
@@ -341,15 +374,27 @@ function AFK:Initialize()
 
 	local logoTop = afk:CreateTexture(nil, 'OVERLAY')
 	logoTop:Size(320, 150)
-	logoTop:Point('CENTER', bottom, 0, 50)
+	logoTop:Point('CENTER', bottom, 0, _G.ElvUI_Compat335 and 105 or 50)
 	logoTop:SetTexture(E.Media.Textures.LogoTop)
 	bottom.LogoTop = logoTop
 
 	local logoBottom = afk:CreateTexture(nil, 'OVERLAY')
 	logoBottom:Size(320, 150)
-	logoBottom:Point('CENTER', bottom, 0, 50)
+	logoBottom:Point('CENTER', bottom, 0, _G.ElvUI_Compat335 and 105 or 50)
 	logoBottom:SetTexture(E.Media.Textures.LogoBottom)
 	bottom.LogoBottom = logoBottom
+
+	if _G.ElvUI_Compat335 then
+		local classLogo = afk:CreateTexture(nil, 'OVERLAY')
+		classLogo:Size(92, 92)
+		classLogo:Point('RIGHT', bottom, 'RIGHT', -16, 8)
+		classLogo:SetTexture([[Interface\GLUES\CHARACTERCREATE\UI-CHARACTERCREATE-CLASSES]])
+		local coords = _G.CLASS_ICON_TCOORDS and _G.CLASS_ICON_TCOORDS[E.myclass]
+		if coords then
+			classLogo:SetTexCoord(coords[1], coords[2], coords[3], coords[4])
+		end
+		bottom.classLogo = classLogo
+	end
 
 	local factionGroup, size, offsetX, offsetY, nameOffsetX, nameOffsetY = E.myfaction, 140, -20, -16, -10, -28
 	if factionGroup == 'Neutral' then
@@ -384,18 +429,29 @@ function AFK:Initialize()
 	afkTime:SetTextColor(0.7, 0.7, 0.7)
 	bottom.time = afkTime
 
-	--Use this frame to control position of the model
-	local holder = CreateFrame('Frame', nil, bottom)
-	holder:Size(150)
+	if _G.ElvUI_Compat335 then
+		-- WoW 3.3.5a lacks SetCamDistanceScale; match native 3.3.5a right-side full-body model framing
+		local model = CreateFrame('PlayerModel', 'ElvUIAFKPlayerModel', bottom)
+		model:Point('BOTTOMRIGHT', bottom, 'BOTTOMRIGHT', 120, -100)
+		model:Size(800, 800)
+		model:SetFacing(6)
+		model:SetUnit('player')
+		model:SetScript('OnUpdate', AFK.Model_OnUpdate)
+		bottom.model = model
+	else
+		--Use this frame to control position of the model
+		local holder = CreateFrame('Frame', nil, bottom)
+		holder:Size(150)
 
-	local model = CreateFrame('PlayerModel', 'ElvUIAFKPlayerModel', holder)
-	model:Point('CENTER', holder)
-	model:Size(E.screenWidth * 2, E.screenHeight * 2) --YES, double screen size. This prevents clipping of models. Position is controlled with the helper frame.
-	model:SetCamDistanceScale(4.5) --Since the model frame is huge, we need to zoom out quite a bit.
-	model:SetUnit('player')
-	model:SetScript('OnUpdate', AFK.Model_OnUpdate)
-	bottom.model = model
-	bottom.modelHolder = holder
+		local model = CreateFrame('PlayerModel', 'ElvUIAFKPlayerModel', holder)
+		model:Point('CENTER', holder)
+		model:Size(E.screenWidth * 2, E.screenHeight * 2) --YES, double screen size. This prevents clipping of models. Position is controlled with the helper frame.
+		model:SetCamDistanceScale(4.5) --Since the model frame is huge, we need to zoom out quite a bit.
+		model:SetUnit('player')
+		model:SetScript('OnUpdate', AFK.Model_OnUpdate)
+		bottom.model = model
+		bottom.modelHolder = holder
+	end
 
 	AFK:Toggle()
 

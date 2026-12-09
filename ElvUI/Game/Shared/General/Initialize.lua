@@ -739,7 +739,10 @@ function E:OnInitialize()
 	E.loadedtime = GetTime()
 
 	local playerGUID = UnitGUID('player')
-	local _, serverID = strsplit('-', playerGUID)
+	local _, serverID
+	if type(playerGUID) == 'string' then
+		_, serverID = strsplit('-', playerGUID)
+	end
 	E.serverID = tonumber(serverID) or 0
 	E.myguid = playerGUID
 

@@ -45,7 +45,7 @@ local DifficultyIcons = { 'ChallengeMode', 'Guild', 'Instance' }
 local IconParents = {}
 
 --Create the minimap micro menu
-local menuFrame = CreateFrame('Frame', 'MinimapRightClickMenu', E.UIParent, 'UIDropDownMenuTemplate')
+local menuFrame = CreateFrame('Frame', 'MinimapRightClickMenu', E.UIParent, not _G.ElvUI_Compat335 and 'UIDropDownMenuTemplate' or nil)
 local menuList = {
 	{text = _G.CHARACTER_BUTTON, microOffset = 'CharacterMicroButton', func = function() _G.ToggleCharacter('PaperDollFrame') end },
 	{text = E.Modern and _G.SPELLBOOK or _G.SPELLBOOK_ABILITIES_BUTTON, microOffset = 'SpellbookMicroButton', func = function() if PlayerSpellsUtil then PlayerSpellsUtil.ToggleSpellBookFrame() else ToggleFrame(_G.SpellBookFrame) end end },
@@ -104,7 +104,7 @@ if E.Modern then
 	tinsert(menuList, {text = _G.PROFESSIONS_BUTTON, func = function() _G.ToggleProfessionsBook() end, icon = E.Forever and [[Interface\ICONS\INV_SideTab_Professions_c60]] or 136241, cropIcon = 5 }) -- Retail: Interface\ICONS\Trade_BlackSmithing
 	tinsert(menuList, {text = _G.QUESTLOG_BUTTON, microOffset = 'QuestLogMicroButton', func = function() _G.ToggleQuestLog() end })
 else
-	tinsert(menuList, {text = _G.QUEST_LOG, microOffset = 'QuestLogMicroButton', func = function() ToggleFrame(_G.QuestLogFrame) end })
+	tinsert(menuList, {text = _G.QUESTLOG_BUTTON or _G.QUEST_LOG, microOffset = 'QuestLogMicroButton', func = function() ToggleFrame(_G.QuestLogFrame) end })
 end
 
 sort(menuList, function(a, b) if a and b and a.text and b.text then return a.text < b.text end end)
@@ -277,28 +277,51 @@ function M:Minimap_EnterLeave(minimap, show)
 	end
 end
 
-function M:Minimap_OnMouseDown(btn)
-	menuFrame:Hide()
-
-	local position = M.MapHolder.mover:GetPoint()
+function M:Minimap_OnMouseUp(btn)
+	local position = M.MapHolder and M.MapHolder.mover and M.MapHolder.mover:GetPoint() or 'TOPRIGHT'
 	if btn == 'MiddleButton' or (btn == 'RightButton' and IsShiftKeyDown()) then
 		if not E:AlertCombat() then
-			E:ComplicatedMenu(menuList, menuFrame, 'cursor', position:match('LEFT') and 0 or -160, 0, 'MENU')
-			menuFrame:Show()
-		end
-	elseif btn == 'RightButton' then
-		local button = (E.Modern and _G.MinimapCluster.Tracking.Button) or _G.MiniMapTrackingButton
-		if button then
-			button:OpenMenu()
-
-			if button.menu and E.private.general.minimap.hideTracking then
-				local pos = M.MapHolder.mover:GetPoint()
-				local left = pos and pos:match('RIGHT')
-				button.menu:ClearAllPoints()
-				button.menu:Point(left and 'TOPRIGHT' or 'TOPLEFT', Minimap, left and 'LEFT' or 'RIGHT', left and -4 or 4, 0)
+			if _G.ElvUI_Compat335 then
+				local xOff = position:match('LEFT') and 0 or -205
+				E:DropDown(menuList, menuFrame, 185, 19, 10, xOff, 0)
+			else
+				menuFrame:Hide()
+				E:ComplicatedMenu(menuList, menuFrame, 'cursor', position:match('LEFT') and 0 or -160, 0, 'MENU')
+				menuFrame:Show()
 			end
 		end
+	elseif btn == 'RightButton' then
+		menuFrame:Hide()
+		if _G.ElvUI_Compat335 then
+			if _G.MiniMapTrackingDropDown and _G.ToggleDropDownMenu then
+				_G.ToggleDropDownMenu(1, nil, _G.MiniMapTrackingDropDown, 'cursor')
+			elseif _G.MiniMapTrackingButton and _G.MiniMapTrackingButton.Click then
+				_G.MiniMapTrackingButton:Click()
+			end
+		else
+			local button = (E.Modern and _G.MinimapCluster.Tracking.Button) or _G.MiniMapTrackingButton
+			if button then
+				button:OpenMenu()
+
+				if button.menu and E.private.general.minimap.hideTracking then
+					local pos = M.MapHolder.mover:GetPoint()
+					local left = pos and pos:match('RIGHT')
+					button.menu:ClearAllPoints()
+					button.menu:Point(left and 'TOPRIGHT' or 'TOPLEFT', Minimap, left and 'LEFT' or 'RIGHT', left and -4 or 4, 0)
+				end
+			end
+		end
+	else
+		menuFrame:Hide()
+		if _G.ElvUI_Compat335 and _G.Minimap_OnClick then
+			_G.Minimap_OnClick(self, btn)
+		end
 	end
+end
+
+function M:Minimap_OnMouseDown(btn)
+	if _G.ElvUI_Compat335 then return end
+	M.Minimap_OnMouseUp(self, btn)
 end
 
 function M:MapCanvas_OnMouseDown(btn)
@@ -857,6 +880,7 @@ function M:Initialize()
 	end
 
 	menuFrame:SetTemplate('Transparent')
+	menuFrame:Hide()
 
 	local mapHolder = CreateFrame('Frame', 'ElvUI_MinimapHolder', E.UIParent)
 	mapHolder:Point('TOPRIGHT', -3, -3)
@@ -879,13 +903,19 @@ function M:Initialize()
 	M:SetScale(clusterBackdrop, 1)
 	M.ClusterBackdrop = clusterBackdrop
 
-	local clickHandler = CreateFrame('Frame', 'ElvUI_MinimapClickHandler', Minimap)
-	clickHandler:SetPassThroughButtons('LeftButton')
-	clickHandler:SetPropagateMouseMotion(true)
-	clickHandler:SetAllPoints()
-	clickHandler:SetScript('OnMouseWheel', M.Minimap_OnMouseWheel)
-	clickHandler:SetScript('OnMouseDown', M.Minimap_OnMouseDown)
-	M.MinimapClickHandler = clickHandler
+	if _G.ElvUI_Compat335 then
+		-- WoW 3.3.5a lacks SetPassThroughButtons/SetPropagateMouseMotion, so hook Minimap directly
+		Minimap:SetScript('OnMouseUp', M.Minimap_OnMouseUp)
+		Minimap:SetScript('OnMouseWheel', M.Minimap_OnMouseWheel)
+	else
+		local clickHandler = CreateFrame('Frame', 'ElvUI_MinimapClickHandler', Minimap)
+		clickHandler:SetPassThroughButtons('LeftButton')
+		clickHandler:SetPropagateMouseMotion(true)
+		clickHandler:SetAllPoints()
+		clickHandler:SetScript('OnMouseWheel', M.Minimap_OnMouseWheel)
+		clickHandler:SetScript('OnMouseDown', M.Minimap_OnMouseDown)
+		M.MinimapClickHandler = clickHandler
+	end
 
 	M:ClusterLayout()
 	MinimapCluster:EnableMouse(false)

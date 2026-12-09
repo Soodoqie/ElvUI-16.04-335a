@@ -1207,7 +1207,7 @@ function E:PositionGameMenuButton()
 				end
 			end
 		end
-	elseif GameMenuFrame.ElvUI and not GameMenuFrame._elv335Positioned then
+	elseif GameMenuFrame.ElvUI and not GameMenuFrame._elv335Positioned and not GameMenuFrame._elv335LayoutManaged then
 		GameMenuFrame._elv335Positioned = true
 		local anchor = _G.GameMenuButtonMacros or _G.GameMenuButtonKeybindings or _G.GameMenuButtonOptions
 		if anchor then

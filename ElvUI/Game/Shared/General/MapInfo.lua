@@ -99,6 +99,14 @@ do	-- This code fixes C_Map.GetPlayerMapPosition memory leak.
 	local mapRects, mapTemp = {}, CreateVector2D(0, 0)
 	local mapPos1, mapPos2 = CreateVector2D(0, 0), CreateVector2D(1, 1)
 	function E:GetPlayerMapPos(mapID)
+		if _G.ElvUI_Compat335 then
+			local x, y = _G.GetPlayerMapPosition and _G.GetPlayerMapPosition('player')
+			if x and y and (x > 0 or y > 0) then
+				return x, y
+			end
+			return
+		end
+
 		if not mapID then return end
 
 		mapTemp.x, mapTemp.y = UnitPosition('player')

@@ -37,14 +37,15 @@ local function CreateButton(frame, i)
 
 	local hover = button:CreateTexture(nil, 'OVERLAY')
 	hover:SetAllPoints()
-	hover:SetTexture(136810) -- Interface\QuestFrame\UI-QuestTitleHighlight
+	hover:SetTexture(E.Media.Textures.Highlight)
+	hover:SetVertexColor(1, 1, 1, 0.25)
 	hover:SetBlendMode('ADD')
 	hover:Hide()
 	button.hoverTex = hover
 
 	local text = button:CreateFontString(nil, 'BORDER')
 	text:SetAllPoints()
-	text:FontTemplate(nil, nil, 'SHADOW')
+	text:FontTemplate(nil, 12, 'OUTLINE')
 	text:SetJustifyH('LEFT')
 	button.text = text
 
@@ -70,31 +71,35 @@ function E:DropDown(list, frame, width, height, padding, xOffset, yOffset)
 		button:Hide()
 	end
 
-	local numEntries = #list
-	for i = 1, numEntries do
+	local visibleCount = 0
+	for i = 1, #list do
 		local entry = list[i]
-		local button = frame.buttons[i] or CreateButton(frame, i)
-		button.text:SetText(entry.text)
-		button.func = entry.func
+		if entry and entry.text then
+			visibleCount = visibleCount + 1
+			local button = frame.buttons[visibleCount] or CreateButton(frame, visibleCount)
+			button.text:SetText(entry.text)
+			button.func = entry.func
 
-		button:Show()
-		button:ClearAllPoints()
-		button:SetScript('OnClick', OnClick)
-		button:Size(width, height)
+			button:Show()
+			button:ClearAllPoints()
+			button:SetScript('OnClick', OnClick)
+			button:Size(width, height)
 
-		if i == 1 then
-			button:Point('TOPLEFT', frame, 'TOPLEFT', padding, -padding)
-		else
-			button:Point('TOPLEFT', frame.buttons[i-1], 'BOTTOMLEFT')
+			if visibleCount == 1 then
+				button:Point('TOPLEFT', frame, 'TOPLEFT', padding, -padding)
+			else
+				button:Point('TOPLEFT', frame.buttons[visibleCount-1], 'BOTTOMLEFT')
+			end
 		end
 	end
 
 	local x, y = GetCursorPosition()
+	local scale = UIParent:GetEffectiveScale() or E.uiscale or 1
 	local SPACING = padding * 2
 
 	frame:ClearAllPoints()
-	frame:Point('TOPLEFT', UIParent, 'BOTTOMLEFT', (x / E.uiscale) + (xOffset or 0), (y / E.uiscale) + (yOffset or 0))
-	frame:Size(width + SPACING, (numEntries * height) + SPACING)
+	frame:Point('TOPLEFT', UIParent, 'BOTTOMLEFT', (x / scale) + (xOffset or 0), (y / scale) + (yOffset or 0))
+	frame:Size(width + SPACING, (visibleCount * height) + SPACING)
 
 	ToggleFrame(frame)
 end
