@@ -100,7 +100,7 @@ function UF:FriendlyInRange(unit)
 					return false
 				end
 			end
-		elseif not UnitInPhase(unit) then
+		elseif UnitInPhase and not UnitInPhase(unit) then
 			return false
 		end
 	end

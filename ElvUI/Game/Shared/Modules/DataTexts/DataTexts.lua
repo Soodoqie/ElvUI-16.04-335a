@@ -855,7 +855,7 @@ function DT:PopulateData(currencyOnly)
 		local info = DT:CurrencyListInfo(i)
 
 		if info.isHeader then
-			if not E.Classic and not info.isHeaderExpanded then
+			if not E.Classic and not _G.ElvUI_Compat335 and not info.isHeaderExpanded then
 				ExpandCurrencyList(i, E.Mists and 1 or true)
 				Collapsed[info.name] = true
 

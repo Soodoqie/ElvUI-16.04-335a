@@ -423,6 +423,27 @@ function B:DisableBlizzard()
 end
 
 do
+	local function RefreshCompat335Search()
+		if not _G.ElvUI_Compat335 or not B.BagFrames then return end
+		for _, bagFrame in next, B.BagFrames do
+			if bagFrame.Bags then
+				for _, bag in next, bagFrame.Bags do
+					if type(bag) == 'table' then
+						for _, slot in ipairs(bag) do
+							if slot and slot.searchOverlay then
+								if slot.itemID or slot.itemLink then
+									B:InventorySearchUpdate(slot)
+								else
+									slot.searchOverlay:SetShown(false)
+								end
+							end
+						end
+					end
+				end
+			end
+		end
+	end
+
 	local MIN_REPEAT_CHARACTERS = 3
 	function B:SearchUpdate()
 		local search = self:GetText()
@@ -446,26 +467,32 @@ do
 			end
 		end
 
-		SetItemSearch(search)
+		if SetItemSearch then
+			SetItemSearch(search)
+		end
+		RefreshCompat335Search()
 	end
-end
 
-function B:SearchRefresh()
-	local text = B.BagFrame.editBox:GetText()
+	function B:SearchRefresh()
+		local text = B.BagFrame.editBox:GetText()
 
-	B:SearchClear()
+		B:SearchClear()
 
-	B.BagFrame.editBox:SetText(text)
-end
+		B.BagFrame.editBox:SetText(text)
+	end
 
-function B:SearchClear()
-	B.BagFrame.editBox:SetText('')
-	B.BagFrame.editBox:ClearFocus()
+	function B:SearchClear()
+		B.BagFrame.editBox:SetText('')
+		B.BagFrame.editBox:ClearFocus()
 
-	B.BankFrame.editBox:SetText('')
-	B.BankFrame.editBox:ClearFocus()
+		B.BankFrame.editBox:SetText('')
+		B.BankFrame.editBox:ClearFocus()
 
-	SetItemSearch('')
+		if SetItemSearch then
+			SetItemSearch('')
+		end
+		RefreshCompat335Search()
+	end
 end
 
 function B:UpdateItemDisplay()

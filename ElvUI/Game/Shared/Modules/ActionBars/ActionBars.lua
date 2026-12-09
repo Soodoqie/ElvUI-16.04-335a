@@ -1343,17 +1343,17 @@ do
 			local frame = _G[name]
 			if frame then
 				frame:SetParent(E.HiddenFrame)
-				frame:UnregisterAllEvents()
+				if not (_G.ElvUI_Compat335 and name == 'MainMenuBar') then
+					frame:UnregisterAllEvents()
+				end
 			end
 		end
 
 		if _G.ElvUI_Compat335 then
-			-- WoW 3.3.5a: keep currency events on MainMenuBar/MainMenuBarArtFrame so Blizzard
-			-- loads TokenFrame and shows CharacterFrameTab5 (Валюта) cleanly.
+			-- WoW 3.3.5a (matches native Server 9.12): keep MainMenuBar events intact and
+			-- preserve currency events on MainMenuBarArtFrame so Blizzard TokenFrame loads cleanly.
 			if _G.MainMenuBar then
 				_G.MainMenuBar:Hide()
-				_G.MainMenuBar:RegisterEvent('KNOWN_CURRENCY_TYPES_UPDATE')
-				_G.MainMenuBar:RegisterEvent('CURRENCY_DISPLAY_UPDATE')
 			end
 			if _G.MainMenuBarArtFrame then
 				_G.MainMenuBarArtFrame:UnregisterAllEvents()

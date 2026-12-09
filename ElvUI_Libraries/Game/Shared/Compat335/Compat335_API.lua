@@ -290,6 +290,9 @@ end
 if not _G.UnitPhaseReason then
 	function _G.UnitPhaseReason() return nil end
 end
+if not _G.UnitInPhase then
+	function _G.UnitInPhase() return true end
+end
 if not _G.UnitInOtherParty then
 	function _G.UnitInOtherParty() return false end
 end
@@ -866,8 +869,37 @@ do
 	local GetBagName = _G.GetBagName
 	local insertLeftToRight = false
 	local sortRightToLeft = false
+	local currentItemSearch = ''
+	local currentItemSearchLower = ''
+
+	-- Simple UTF-8 Cyrillic + ASCII lowercase helper for 3.3.5a bag search
+	local function lowerSearchStr(s)
+		if type(s) ~= 'string' or s == '' then return '' end
+		local out = string.lower(s)
+		-- Cyrillic uppercase UTF-8: А-П (D0 90..9F -> D0 B0..BF), Р-Я (D0 A0..AF -> D1 80..8F), Ё (D0 81 -> D1 91)
+		out = gsub(out, '\208\129', '\209\145')
+		out = gsub(out, '\208([\144-\159])', function(c)
+			return '\208' .. strchar(strbyte(c) + 32)
+		end)
+		out = gsub(out, '\208([\160-\175])', function(c)
+			return '\209' .. strchar(strbyte(c) - 32)
+		end)
+		return out
+	end
 
 	mergeNS('C_Container', {
+		SetItemSearch = function(query)
+			if type(query) == 'string' then
+				currentItemSearch = query
+				currentItemSearchLower = lowerSearchStr(query)
+			else
+				currentItemSearch = ''
+				currentItemSearchLower = ''
+			end
+		end,
+		GetItemSearch = function()
+			return currentItemSearch
+		end,
 		GetContainerNumSlots = function(bagID)
 			return GetContainerNumSlots and GetContainerNumSlots(bagID) or 0
 		end,
@@ -900,6 +932,22 @@ do
 				local _, _, q = _G.GetItemInfo(link)
 				quality = q or quality
 			end
+			local isFiltered = false
+			if currentItemSearchLower ~= '' then
+				local itemName = link and strmatch(link, '%[([^%]]+)%]')
+				if not itemName and link and _G.GetItemInfo then
+					itemName = _G.GetItemInfo(link)
+				end
+				if not itemName then
+					isFiltered = true
+				else
+					local lowered = lowerSearchStr(itemName)
+					if not strfind(lowered, currentItemSearchLower, 1, true)
+						and not strfind(itemName, currentItemSearch, 1, true) then
+						isFiltered = true
+					end
+				end
+			end
 			return {
 				iconFileID = icon,
 				stackCount = count or 1,
@@ -908,7 +956,7 @@ do
 				isReadable = readable and true or false,
 				hasLoot = lootable and true or false,
 				hyperlink = link,
-				isFiltered = false,
+				isFiltered = isFiltered,
 				hasNoValue = false,
 				itemID = itemID,
 				isBound = false,
@@ -1439,6 +1487,13 @@ do
 				quantity = count or 0,
 				iconFileID = icon,
 				currencyTypesID = itemID or index,
+				currencyID = itemID or index,
+				discovered = true,
+				isDiscovered = true,
+				maxQuantity = 0,
+				canEarnPerWeek = false,
+				quantityEarnedThisWeek = 0,
+				useTotalEarnedForMaxQty = false,
 			}
 		end,
 		GetCurrencyListLink = function(index)
@@ -1448,13 +1503,39 @@ do
 		ExpandCurrencyList = function(index, expand)
 			if ExpandCurrencyList then return ExpandCurrencyList(index, expand and 1 or 0) end
 		end,
+		SetCurrencyUnused = function(index, unused)
+			if _G.SetCurrencyUnused then return _G.SetCurrencyUnused(index, unused and 1 or 0) end
+		end,
+		SetCurrencyBackpack = function(index, backpack)
+			if _G.SetCurrencyBackpack then return _G.SetCurrencyBackpack(index, backpack and 1 or 0) end
+		end,
 		GetBackpackCurrencyInfo = function(index)
 			if not GetBackpackCurrencyInfo then return nil end
 			local name, count, extraType, icon, itemID = GetBackpackCurrencyInfo(index)
 			if not name then return nil end
 			return { name = name, quantity = count or 0, iconFileID = icon, currencyTypesID = itemID or 0 }
 		end,
-		GetCurrencyInfo = function() return nil end,
+		GetCurrencyInfo = function(currencyID)
+			if not currencyID or not GetCurrencyListSize or not GetCurrencyListInfo then return nil end
+			local n = GetCurrencyListSize() or 0
+			for i = 1, n do
+				local name, isHeader, isExpanded, isUnused, isWatched, count, extraCurrencyType, icon, itemID = GetCurrencyListInfo(i)
+				if not isHeader and (itemID == currencyID or i == currencyID) then
+					return {
+						name = name,
+						quantity = count or 0,
+						iconFileID = icon,
+						currencyID = itemID or i,
+						discovered = true,
+						maxQuantity = 0,
+						canEarnPerWeek = false,
+						quantityEarnedThisWeek = 0,
+						useTotalEarnedForMaxQty = false,
+					}
+				end
+			end
+			return nil
+		end,
 		GetCoinTextureString = function(amount, fontHeight)
 			if GetCoinTextureString then return GetCoinTextureString(amount or 0, fontHeight) end
 			return tostring(amount or 0)

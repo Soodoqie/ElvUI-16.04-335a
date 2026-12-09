@@ -57,22 +57,15 @@ local function LoadSkin()
         bd:SetFrameLevel(math_max((cf:GetFrameLevel() or 1) - 2, 0))
     end
 
-	if S.HandlePortraitFrame and _G.CharacterFrame then
-		S:HandlePortraitFrame(_G.CharacterFrame)
-	end
-
+	-- Note: Server 9.12 did not have S:HandlePortraitFrame; calling 16.04's HandlePortraitFrame here
+	-- adds a duplicate backdrop directly onto CharacterFrame and strips CharacterFrameInset subframes.
 	local function EnsureCurrencyTabVisible()
 		local tab5 = _G.CharacterFrameTab5
 		if tab5 then
-			local hasCurrency = (_G.GetCVarBool and _G.GetCVarBool("showTokenFrame"))
-				or (_G.GetCurrencyListSize and (_G.GetCurrencyListSize() or 0) > 0)
-			if hasCurrency then
-				if _G.TokenFrame_LoadUI and not tab5:IsShown() then
-					pcall(_G.TokenFrame_LoadUI)
-				end
-				if not tab5:IsShown() then
-					tab5:Show()
-				end
+			local listSize = (_G.GetCurrencyListSize and _G.GetCurrencyListSize()) or 0
+			local hasCurrency = (_G.GetCVarBool and _G.GetCVarBool("showTokenFrame")) or listSize > 0
+			if hasCurrency and not tab5:IsShown() then
+				tab5:Show()
 			end
 		end
 		local maxTabs = math_max((_G.CHARACTERFRAME_SUBFRAMES and #_G.CHARACTERFRAME_SUBFRAMES) or 5, 8)
@@ -586,7 +579,15 @@ end
 
 local function ClearReputationBackground()
     KillTextures(_G.CharacterFrameInset)
-    if _G.CharacterFrameInset then _G.CharacterFrameInset:Hide() end
+    if _G.CharacterFrameInset then
+        local tf = _G.TokenFrame
+        local tc = _G.TokenFrameContainer
+        local keepInset = (tf and tf.GetParent and tf:GetParent() == _G.CharacterFrameInset)
+            or (tc and tc.GetParent and tc:GetParent() == _G.CharacterFrameInset)
+        if not keepInset then
+            _G.CharacterFrameInset:Hide()
+        end
+    end
 
     local sf = _G.ReputationListScrollFrame
     KillTextures(sf)
@@ -829,10 +830,40 @@ local function SkinTokenPopup()
   end
 end
 
+local function IsAncestorOf(possibleParent, child)
+  local cur = child
+  for _ = 1, 8 do
+    if not cur or not cur.GetParent then return false end
+    cur = cur:GetParent()
+    if cur == possibleParent then return true end
+  end
+  return false
+end
+
 local function SkinTokenFrame()
-  if CharacterFrameInset then CharacterFrameInset:StripTextures(true) CharacterFrameInset:Hide() CharacterFrameInset:SetAlpha(0) end
-  if TokenFrame then TokenFrame:StripTextures(true) end
-  if TokenFrameContainer and TokenFrameContainer.StripTextures then TokenFrameContainer:StripTextures(true) end
+  if CharacterFrameInset then
+    CharacterFrameInset:StripTextures(true)
+    if not IsAncestorOf(CharacterFrameInset, _G.TokenFrame)
+      and not IsAncestorOf(CharacterFrameInset, _G.TokenFrameContainer) then
+      CharacterFrameInset:Hide()
+      CharacterFrameInset:SetAlpha(0)
+    end
+  end
+  if TokenFrame then
+    TokenFrame:StripTextures(true)
+    if _G.CharacterFrame and TokenFrame.SetFrameLevel then
+      TokenFrame:SetFrameLevel(math_max((_G.CharacterFrame:GetFrameLevel() or 1) + 4, TokenFrame:GetFrameLevel() or 1))
+    end
+  end
+  if TokenFrameContainer then
+    if TokenFrameContainer.StripTextures then TokenFrameContainer:StripTextures(true) end
+    if _G.TokenFrame and TokenFrameContainer.SetFrameLevel then
+      TokenFrameContainer:SetFrameLevel(math_max((_G.TokenFrame:GetFrameLevel() or 1) + 2, TokenFrameContainer:GetFrameLevel() or 1))
+    end
+    if not TokenFrameContainer.buttons and _G.HybridScrollFrame_CreateButtons then
+      pcall(_G.HybridScrollFrame_CreateButtons, TokenFrameContainer, "TokenButtonTemplate", 1, -2, "TOPLEFT", "TOPLEFT", 0, -(_G.TOKEN_BUTTON_OFFSET or 3))
+    end
+  end
   local sb=(TokenFrameContainer and (TokenFrameContainer.ScrollBar or TokenFrameContainer.Scrollbar)) or TokenFrameContainerScrollBar
   if sb and S and S.HandleScrollBar then S:HandleScrollBar(sb) end
   for i=1,30 do SkinTokenRow(i) end
@@ -848,6 +879,22 @@ if C_Timer and C_Timer.After then C_Timer.After(0, function() if TokenFrame and 
 hooksecurefunc("TokenFrame_Update", function()
     for i=1,30 do SkinTokenRow(i) end
     SkinTokenPopup()
+end)
+
+E:RegisterChatCommand("elvtoken", function()
+    local listSize = _G.GetCurrencyListSize and _G.GetCurrencyListSize() or -1
+    local cvar = _G.GetCVarBool and tostring(_G.GetCVarBool("showTokenFrame")) or "nil"
+    local tab5 = _G.CharacterFrameTab5 and tostring(_G.CharacterFrameTab5:IsShown()) or "nil"
+    local tf = _G.TokenFrame
+    local tc = _G.TokenFrameContainer
+    local btns = tc and tc.buttons and #tc.buttons or -1
+    local b1 = _G.TokenFrameContainerButton1
+    local b1txt = b1 and b1.name and b1.name.GetText and tostring(b1.name:GetText()) or "nil"
+    local inset = _G.CharacterFrameInset and tostring(_G.CharacterFrameInset:IsShown()) or "nil"
+    local tfp = tf and tf.GetParent and tf:GetParent() and tf:GetParent().GetName and tostring(tf:GetParent():GetName()) or "nil"
+    local tcp = tc and tc.GetParent and tc:GetParent() and tc:GetParent().GetName and tostring(tc:GetParent():GetName()) or "nil"
+    E:Print(string.format("TokenDiag: list=%s cvar=%s tab5=%s tf=%s(%s) tc=%s(%s) btns=%s b1=%s inset=%s",
+        tostring(listSize), cvar, tab5, tostring(tf and tf:IsShown()), tfp, tostring(tc and tc:IsShown()), tcp, tostring(btns), b1txt, inset))
 end)
 
 	local function HideAutoAbsorbIfCharacterOnly()
