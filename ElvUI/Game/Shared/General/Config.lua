@@ -100,7 +100,7 @@ function E:ToggleMoveMode(which)
 
 		E.MoverPopupWindow:Show()
 
-		if E.Classic then
+		if (E.Classic or _G.ElvUI_Compat335) and _G.UIDropDownMenu_SetSelectedValue then
 			_G.UIDropDownMenu_SetSelectedValue(E.MoverPopupDropdown, strupper(which))
 		end
 
@@ -223,7 +223,8 @@ do
 	end
 
 	function E:ConfigMode_Initialize(root)
-		if E.Classic then
+		if E.Classic or _G.ElvUI_Compat335 then
+			if not (_G.UIDropDownMenu_CreateInfo and _G.UIDropDownMenu_AddButton) then return end
 			local info = _G.UIDropDownMenu_CreateInfo()
 			info.func = E.ConfigMode_OnClick
 
@@ -233,8 +234,10 @@ do
 				_G.UIDropDownMenu_AddButton(info)
 			end
 
-			_G.UIDropDownMenu_SetSelectedValue(E.MoverPopupDropdown, E.MoverPopupDropdown.selectedValue or 'ALL')
-		else
+			if _G.UIDropDownMenu_SetSelectedValue then
+				_G.UIDropDownMenu_SetSelectedValue(E.MoverPopupDropdown, E.MoverPopupDropdown.selectedValue or 'ALL')
+			end
+		elseif root then
 			root:SetTag('ELVUI_MOVER_LAYOUT')
 
 			for _, configMode in ipairs(E.ConfigModeLayouts) do
@@ -245,7 +248,7 @@ do
 end
 
 function E:NudgeMover(nudgeX, nudgeY)
-	local mover = E.MoverNudgeFrame.child
+	local mover = E.MoverNudgeFrame and E.MoverNudgeFrame.child
 	if not mover then return end
 
 	local x, y, point = E:CalculateMoverPoints(mover, nudgeX, nudgeY)
@@ -259,6 +262,7 @@ function E:NudgeMover(nudgeX, nudgeY)
 end
 
 function E:UpdateNudgeFrame(mover, x, y)
+	if not E.MoverNudgeFrame or not mover then return end
 	if not (x and y) then
 		x, y = E:CalculateMoverPoints(mover)
 	end
@@ -274,6 +278,7 @@ function E:UpdateNudgeFrame(mover, x, y)
 end
 
 function E:AssignFrameToNudge()
+	if not E.MoverNudgeFrame then return end
 	E.MoverNudgeFrame.child = self
 	E:UpdateNudgeFrame(self)
 end
@@ -294,7 +299,7 @@ function E:CreateMoverPopup()
 	f:Point('BOTTOM', UIParent, 'CENTER', 0, 100)
 	f:Hide()
 	f:HookScript('OnHide', function()
-		E.MoverNudgeFrame:Hide()
+		if E.MoverNudgeFrame then E.MoverNudgeFrame:Hide() end
 	end)
 
 	E.MoverPopupWindow = f

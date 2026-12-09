@@ -1084,11 +1084,13 @@ function TT:GameTooltip_OnTooltipSetSpell(data)
 			end
 		end
 	else
-		_, spellID = self:GetSpell()
+		-- WoW 3.3.5a GetSpell() returns (name, rank, spellID); Retail/Classic Era return (name, spellID)
+		local _, second, third = self:GetSpell()
+		spellID = (type(third) == 'number' and third) or (type(second) == 'number' and second) or tonumber(third) or tonumber(second)
 	end
 
-	if spellID then
-		self:AddLine(format(IDNumber, _G.ID, spellID))
+	if type(spellID) == 'number' then
+		self:AddLine(format(IDNumber, _G.ID or 'ID', spellID))
 		self:Show()
 	end
 end
@@ -1096,8 +1098,11 @@ end
 function TT:SetItemRef(link)
 	if IsModifierKeyDown() or not (link and strfind(link, '^spell:')) then return end
 
-	_G.ItemRefTooltip:AddLine(format(IDNumber, _G.ID, strmatch(link, ':(%d+)')))
-	_G.ItemRefTooltip:Show()
+	local id = tonumber(strmatch(link, ':(%d+)'))
+	if id then
+		_G.ItemRefTooltip:AddLine(format(IDNumber, _G.ID or 'ID', id))
+		_G.ItemRefTooltip:Show()
+	end
 end
 
 function TT:SetToyByItemID(tt, id)

@@ -1943,6 +1943,10 @@ do
 						frame:SetMovable(true)
 						frame:SetUserPlaced(true)
 						frame:SetDontSavePosition(true)
+
+						if _G.ElvUI_Compat335 and _G.RuneFrame then
+							HideFrame(_G.RuneFrame)
+						end
 					end
 				end
 

@@ -57,6 +57,96 @@ local function LoadSkin()
         bd:SetFrameLevel(math_max((cf:GetFrameLevel() or 1) - 2, 0))
     end
 
+	local function IsAncestorOf(possibleParent, child)
+		local cur = child
+		for _ = 1, 8 do
+			if not cur or not cur.GetParent then return false end
+			cur = cur:GetParent()
+			if cur == possibleParent then return true end
+		end
+		return false
+	end
+
+	local function InsetOwnsTokenFrame()
+		local inset = _G.CharacterFrameInset
+		if not inset then return false end
+		return IsAncestorOf(inset, _G.TokenFrame) or IsAncestorOf(inset, _G.TokenFrameContainer)
+	end
+
+	local function CaptureTokenDiag(reason)
+		if not E or not E.global then return end
+		local d = {
+			reason = reason,
+			listSize = _G.GetCurrencyListSize and _G.GetCurrencyListSize() or -1,
+			showTokenFrame = _G.GetCVarBool and _G.GetCVarBool("showTokenFrame") or false,
+			showTokenFrameHonor = _G.GetCVarBool and _G.GetCVarBool("showTokenFrameHonor") or false,
+			subframes = {},
+			tabs = {},
+			currencies = {},
+		}
+		if _G.CHARACTERFRAME_SUBFRAMES then
+			for i, name in ipairs(_G.CHARACTERFRAME_SUBFRAMES) do
+				d.subframes[i] = name
+			end
+		end
+		for i = 1, 8 do
+			local t = _G["CharacterFrameTab"..i]
+			if t then
+				local fs = t.GetFontString and t:GetFontString()
+				local txt = (t.GetText and t:GetText()) or (fs and fs.GetText and fs:GetText()) or ""
+				local p1, rel, p2, x, y = t.GetPoint and t:GetPoint(1)
+				local relName = rel and rel.GetName and rel:GetName() or tostring(rel)
+				d.tabs[i] = string.format("text=%s shown=%s vis=%s a=%.2f sz=%.0fx%.0f lvl=%s pt=%s:%s:%s(%.0f,%.0f)",
+					tostring(txt), tostring(t:IsShown()), tostring(t:IsVisible()), (t.GetAlpha and t:GetAlpha()) or -1,
+					(t.GetWidth and t:GetWidth()) or -1, (t.GetHeight and t:GetHeight()) or -1,
+					tostring(t.GetFrameLevel and t:GetFrameLevel()),
+					tostring(p1), tostring(relName), tostring(p2), x or 0, y or 0)
+			end
+		end
+		if _G.GetCurrencyListInfo and d.listSize and d.listSize > 0 then
+			for i = 1, math.min(d.listSize, 6) do
+				local n, isH, isE, isU, isW, cnt = _G.GetCurrencyListInfo(i)
+				d.currencies[i] = string.format("%s(hdr=%s exp=%s cnt=%s)", tostring(n), tostring(isH), tostring(isE), tostring(cnt))
+			end
+		end
+		local tf = _G.TokenFrame
+		if tf then
+			d.tf = string.format("shown=%s vis=%s a=%.2f sz=%.0fx%.0f lvl=%s par=%s",
+				tostring(tf:IsShown()), tostring(tf:IsVisible()), (tf.GetAlpha and tf:GetAlpha()) or -1,
+				(tf.GetWidth and tf:GetWidth()) or -1, (tf.GetHeight and tf:GetHeight()) or -1,
+				tostring(tf.GetFrameLevel and tf:GetFrameLevel()),
+				tostring(tf.GetParent and tf:GetParent() and tf:GetParent().GetName and tf:GetParent():GetName()))
+		end
+		local tc = _G.TokenFrameContainer
+		if tc then
+			local sc = tc.scrollChild or _G.TokenFrameContainerScrollChild
+			d.tc = string.format("shown=%s vis=%s a=%.2f sz=%.0fx%.0f lvl=%s par=%s btns=%d sc=%s(a=%.2f sz=%.0fx%.0f)",
+				tostring(tc:IsShown()), tostring(tc:IsVisible()), (tc.GetAlpha and tc:GetAlpha()) or -1,
+				(tc.GetWidth and tc:GetWidth()) or -1, (tc.GetHeight and tc:GetHeight()) or -1,
+				tostring(tc.GetFrameLevel and tc:GetFrameLevel()),
+				tostring(tc.GetParent and tc:GetParent() and tc:GetParent().GetName and tc:GetParent():GetName()),
+				tc.buttons and #tc.buttons or -1,
+				tostring(sc and sc:IsShown()), (sc and sc.GetAlpha and sc:GetAlpha()) or -1,
+				(sc and sc.GetWidth and sc:GetWidth()) or -1, (sc and sc.GetHeight and sc:GetHeight()) or -1)
+		end
+		d.rows = {}
+		for i = 1, 3 do
+			local b = _G["TokenFrameContainerButton"..i]
+			if b then
+				local btxt = (b.name and b.name.GetText and b.name:GetText()) or (b.GetText and b:GetText()) or ""
+				d.rows[i] = string.format("shown=%s vis=%s a=%.2f sz=%.0fx%.0f lvl=%s txt=%s",
+					tostring(b:IsShown()), tostring(b:IsVisible()), (b.GetAlpha and b:GetAlpha()) or -1,
+					(b.GetWidth and b:GetWidth()) or -1, (b.GetHeight and b:GetHeight()) or -1,
+					tostring(b.GetFrameLevel and b:GetFrameLevel()), tostring(btxt))
+			end
+		end
+		local inset = _G.CharacterFrameInset
+		if inset then
+			d.inset = string.format("shown=%s a=%.2f ownsToken=%s", tostring(inset:IsShown()), (inset.GetAlpha and inset:GetAlpha()) or -1, tostring(InsetOwnsTokenFrame()))
+		end
+		E.global._tokenDiag = d
+	end
+
 	-- Note: Server 9.12 did not have S:HandlePortraitFrame; calling 16.04's HandlePortraitFrame here
 	-- adds a duplicate backdrop directly onto CharacterFrame and strips CharacterFrameInset subframes.
 	local function EnsureCurrencyTabVisible()
@@ -66,6 +156,9 @@ local function LoadSkin()
 			local hasCurrency = (_G.GetCVarBool and _G.GetCVarBool("showTokenFrame")) or listSize > 0
 			if hasCurrency and not tab5:IsShown() then
 				tab5:Show()
+			end
+			if hasCurrency and tab5.GetAlpha and (tab5:GetAlpha() or 0) < 0.5 then
+				tab5:SetAlpha(1)
 			end
 		end
 		local maxTabs = math_max((_G.CHARACTERFRAME_SUBFRAMES and #_G.CHARACTERFRAME_SUBFRAMES) or 5, 8)
@@ -79,7 +172,13 @@ local function LoadSkin()
 
 	EnsureCurrencyTabVisible()
 	if _G.CharacterFrame and _G.CharacterFrame.HookScript then
-		_G.CharacterFrame:HookScript("OnShow", EnsureCurrencyTabVisible)
+		_G.CharacterFrame:HookScript("OnShow", function()
+			EnsureCurrencyTabVisible()
+			CaptureTokenDiag("CharacterFrame:OnShow")
+		end)
+	end
+	if _G.CharacterFrame_Update then
+		hooksecurefunc("CharacterFrame_Update", EnsureCurrencyTabVisible)
 	end
 	local currencyTabWatcher = CreateFrame("Frame")
 	currencyTabWatcher:RegisterEvent("KNOWN_CURRENCY_TYPES_UPDATE")
@@ -579,14 +678,8 @@ end
 
 local function ClearReputationBackground()
     KillTextures(_G.CharacterFrameInset)
-    if _G.CharacterFrameInset then
-        local tf = _G.TokenFrame
-        local tc = _G.TokenFrameContainer
-        local keepInset = (tf and tf.GetParent and tf:GetParent() == _G.CharacterFrameInset)
-            or (tc and tc.GetParent and tc:GetParent() == _G.CharacterFrameInset)
-        if not keepInset then
-            _G.CharacterFrameInset:Hide()
-        end
+    if _G.CharacterFrameInset and not InsetOwnsTokenFrame() then
+        _G.CharacterFrameInset:Hide()
     end
 
     local sf = _G.ReputationListScrollFrame
@@ -657,7 +750,9 @@ local function SkinSkills()
     if _G.SkillFrame then _G.SkillFrame:StripTextures(true) end
     if _G.CharacterFrameInset then
         _G.CharacterFrameInset:StripTextures(true)
-        _G.CharacterFrameInset:SetAlpha(0)
+        if not InsetOwnsTokenFrame() then
+            _G.CharacterFrameInset:SetAlpha(0)
+        end
     end
 
     local list = _G.SkillListScrollFrame
@@ -830,21 +925,13 @@ local function SkinTokenPopup()
   end
 end
 
-local function IsAncestorOf(possibleParent, child)
-  local cur = child
-  for _ = 1, 8 do
-    if not cur or not cur.GetParent then return false end
-    cur = cur:GetParent()
-    if cur == possibleParent then return true end
-  end
-  return false
-end
-
 local function SkinTokenFrame()
   if CharacterFrameInset then
     CharacterFrameInset:StripTextures(true)
-    if not IsAncestorOf(CharacterFrameInset, _G.TokenFrame)
-      and not IsAncestorOf(CharacterFrameInset, _G.TokenFrameContainer) then
+    if InsetOwnsTokenFrame() then
+      CharacterFrameInset:Show()
+      CharacterFrameInset:SetAlpha(1)
+    else
       CharacterFrameInset:Hide()
       CharacterFrameInset:SetAlpha(0)
     end
@@ -855,46 +942,52 @@ local function SkinTokenFrame()
       TokenFrame:SetFrameLevel(math_max((_G.CharacterFrame:GetFrameLevel() or 1) + 4, TokenFrame:GetFrameLevel() or 1))
     end
   end
+  local createdButtons = false
   if TokenFrameContainer then
     if TokenFrameContainer.StripTextures then TokenFrameContainer:StripTextures(true) end
     if _G.TokenFrame and TokenFrameContainer.SetFrameLevel then
       TokenFrameContainer:SetFrameLevel(math_max((_G.TokenFrame:GetFrameLevel() or 1) + 2, TokenFrameContainer:GetFrameLevel() or 1))
     end
     if not TokenFrameContainer.buttons and _G.HybridScrollFrame_CreateButtons then
-      pcall(_G.HybridScrollFrame_CreateButtons, TokenFrameContainer, "TokenButtonTemplate", 1, -2, "TOPLEFT", "TOPLEFT", 0, -(_G.TOKEN_BUTTON_OFFSET or 3))
+      local ok = pcall(_G.HybridScrollFrame_CreateButtons, TokenFrameContainer, "TokenButtonTemplate", 1, -2, "TOPLEFT", "TOPLEFT", 0, -(_G.TOKEN_BUTTON_OFFSET or 3))
+      if ok and TokenFrameContainer.buttons then createdButtons = true end
     end
   end
   local sb=(TokenFrameContainer and (TokenFrameContainer.ScrollBar or TokenFrameContainer.Scrollbar)) or TokenFrameContainerScrollBar
   if sb and S and S.HandleScrollBar then S:HandleScrollBar(sb) end
+  if createdButtons and _G.TokenFrame_Update then
+    pcall(_G.TokenFrame_Update)
+  end
   for i=1,30 do SkinTokenRow(i) end
   SkinTokenPopup()
+  EnsureCurrencyTabVisible()
+  CaptureTokenDiag("SkinTokenFrame")
 end
 
 if TokenFrame and TokenFrame.HookScript then TokenFrame:HookScript("OnShow", SkinTokenFrame) end
 if CharacterFrame and CharacterFrame.HookScript then CharacterFrame:HookScript("OnShow", function() if TokenFrame and TokenFrame:IsShown() then SkinTokenFrame() end end) end
-if CharacterFrame_ShowSubFrame then hooksecurefunc("CharacterFrame_ShowSubFrame", function(n) if n=="TokenFrame" then SkinTokenFrame() end end) end
+if CharacterFrame_ShowSubFrame then hooksecurefunc("CharacterFrame_ShowSubFrame", function(n) EnsureCurrencyTabVisible(); if n=="TokenFrame" then SkinTokenFrame() end end) end
 if TokenFramePopup and TokenFramePopup.HookScript then TokenFramePopup:HookScript("OnShow", SkinTokenPopup) end
 if C_Timer and C_Timer.After then C_Timer.After(0, function() if TokenFrame and TokenFrame:IsShown() then SkinTokenFrame() end end) end
 
 hooksecurefunc("TokenFrame_Update", function()
+    EnsureCurrencyTabVisible()
     for i=1,30 do SkinTokenRow(i) end
     SkinTokenPopup()
+    if TokenFrame and TokenFrame:IsShown() then
+        CaptureTokenDiag("TokenFrame_Update")
+    end
 end)
 
 E:RegisterChatCommand("elvtoken", function()
-    local listSize = _G.GetCurrencyListSize and _G.GetCurrencyListSize() or -1
-    local cvar = _G.GetCVarBool and tostring(_G.GetCVarBool("showTokenFrame")) or "nil"
-    local tab5 = _G.CharacterFrameTab5 and tostring(_G.CharacterFrameTab5:IsShown()) or "nil"
-    local tf = _G.TokenFrame
-    local tc = _G.TokenFrameContainer
-    local btns = tc and tc.buttons and #tc.buttons or -1
-    local b1 = _G.TokenFrameContainerButton1
-    local b1txt = b1 and b1.name and b1.name.GetText and tostring(b1.name:GetText()) or "nil"
-    local inset = _G.CharacterFrameInset and tostring(_G.CharacterFrameInset:IsShown()) or "nil"
-    local tfp = tf and tf.GetParent and tf:GetParent() and tf:GetParent().GetName and tostring(tf:GetParent():GetName()) or "nil"
-    local tcp = tc and tc.GetParent and tc:GetParent() and tc:GetParent().GetName and tostring(tc:GetParent():GetName()) or "nil"
-    E:Print(string.format("TokenDiag: list=%s cvar=%s tab5=%s tf=%s(%s) tc=%s(%s) btns=%s b1=%s inset=%s",
-        tostring(listSize), cvar, tab5, tostring(tf and tf:IsShown()), tfp, tostring(tc and tc:IsShown()), tcp, tostring(btns), b1txt, inset))
+    CaptureTokenDiag("slash_elvtoken")
+    local d = E.global and E.global._tokenDiag
+    if not d then return end
+    E:Print(string.format("TokenDiag: list=%s cvar=%s inset=%s tf=%s tc=%s",
+        tostring(d.listSize), tostring(d.showTokenFrame), tostring(d.inset), tostring(d.tf), tostring(d.tc)))
+    for i = 1, 8 do
+        if d.tabs[i] then E:Print("  Tab"..i..": "..d.tabs[i]) end
+    end
 end)
 
 	local function HideAutoAbsorbIfCharacterOnly()

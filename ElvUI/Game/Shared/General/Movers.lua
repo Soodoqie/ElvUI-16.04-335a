@@ -47,6 +47,7 @@ end
 
 local function UpdateCoords(frame)
 	local mover = frame.child
+	if not mover or not E.MoverNudgeFrame then return end
 	local x, y, _, nudgePoint, nudgeInversePoint = E:CalculateMoverPoints(mover)
 	local coordX, coordY = E:GetXYOffset(nudgeInversePoint, 1)
 
@@ -196,7 +197,7 @@ local function OnLeave(frame)
 end
 
 local function OnMouseUp(_, button)
-	if button == 'LeftButton' and not isDragging and not IsShiftKeyDown() then
+	if button == 'LeftButton' and not isDragging and not IsShiftKeyDown() and E.MoverNudgeFrame then
 		E.MoverNudgeFrame:SetShown(not E.MoverNudgeFrame:IsShown())
 	end
 end
