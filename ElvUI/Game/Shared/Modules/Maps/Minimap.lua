@@ -46,97 +46,137 @@ local IconParents = {}
 
 --Create the minimap micro menu
 local menuFrame = CreateFrame('Frame', 'MinimapRightClickMenu', E.UIParent, not _G.ElvUI_Compat335 and 'UIDropDownMenuTemplate' or nil)
-local menuList = {
-	{text = _G.CHARACTER_BUTTON, microOffset = 'CharacterMicroButton', func = function() _G.ToggleCharacter('PaperDollFrame') end },
-	{text = E.Modern and _G.SPELLBOOK or _G.SPELLBOOK_ABILITIES_BUTTON, microOffset = 'SpellbookMicroButton', func = function() if PlayerSpellsUtil then PlayerSpellsUtil.ToggleSpellBookFrame() else ToggleFrame(_G.SpellBookFrame) end end },
-	{text = _G.TIMEMANAGER_TITLE, func = function() ToggleFrame(_G.TimeManagerFrame) end, icon = 134376, cropIcon = E.Modern and 5 or 1 }, -- Interface\ICONS\INV_Misc_PocketWatch_01
-	{text = _G.CHAT_CHANNELS, func = function() if _G.ToggleChannelFrame then _G.ToggleChannelFrame() elseif _G.ToggleFriendsFrame then _G.ToggleFriendsFrame(4) end end, icon = 2056011, cropIcon = E.Modern and 5 or 1 }, -- Interface\ICONS\UI_Chat
-	{text = _G.SOCIAL_BUTTON, func = function() _G.ToggleFriendsFrame() end, icon = 796351, cropIcon = 10 }, -- Interface\FriendsFrame\Battlenet-BattlenetIcon
-	{text = _G.TALENTS_BUTTON, microOffset = 'TalentMicroButton', func = function() if PlayerSpellsUtil then PlayerSpellsUtil.ToggleClassTalentFrame() else _G.ToggleTalentFrame() end end },
-	{text = _G.GUILD, microOffset = 'GuildMicroButton', func = function() if _G.ToggleGuildFrame then _G.ToggleGuildFrame() elseif _G.ToggleFriendsFrame then _G.ToggleFriendsFrame(3) end end },
-}
 
+local function OpenPrimeStore()
+	local btn = _G.StoreMicroButton or _G.PrimeStoreMinimapButton or _G.StoreMinimapButton
+	if btn and btn.Click then
+		btn:Click()
+		return true
+	end
+	if _G.ToggleStoreUI then
+		_G.ToggleStoreUI()
+		return true
+	end
+	return false
+end
+
+if _G.ElvUI_Compat335 and not E.OpenPrimeStore then
+	E.OpenPrimeStore = OpenPrimeStore
+end
+
+local function ToggleGameMenuFromMinimap()
+	if not _G.GameMenuFrame:IsShown() then
+		CloseMenus()
+		CloseAllWindows()
+		PlaySound(850) --IG_MAINMENU_OPEN
+		ShowUIPanel(_G.GameMenuFrame)
+	else
+		PlaySound(854) --IG_MAINMENU_QUIT
+		HideUIPanel(_G.GameMenuFrame)
+
+		if E.Modern then
+			MainMenuMicroButton:SetButtonState('NORMAL')
+		elseif _G.MainMenuMicroButton_SetNormal then
+			MainMenuMicroButton_SetNormal()
+		end
+	end
+end
+
+local menuList
 if _G.ElvUI_Compat335 then
+	local isRu = _G.GetLocale and _G.GetLocale() == 'ruRU'
 	local farmLabel = L["Farm Mode"]
-	if not farmLabel or (farmLabel == 'Farm Mode' and _G.GetLocale and _G.GetLocale() == 'ruRU') then
+	if not farmLabel or (farmLabel == 'Farm Mode' and isRu) then
 		farmLabel = 'Режим фарма'
 	end
-	tinsert(menuList, {text = farmLabel, func = function() if E.FarmMode then E:FarmMode() end end })
+	local storeLabel = (isRu and 'Магазин') or _G.BLIZZARD_STORE or 'Shop'
+
+	-- Exact logical order matching 3.3.5a WoW-Prime minimap middle-click menu (no alphabetical sort)
+	menuList = {
+		{text = _G.CHARACTER_BUTTON, microOffset = 'CharacterMicroButton', func = function() _G.ToggleCharacter('PaperDollFrame') end },
+		{text = _G.SPELLBOOK_ABILITIES_BUTTON, microOffset = 'SpellbookMicroButton', func = function() ToggleFrame(_G.SpellBookFrame) end },
+		{text = _G.TALENTS_BUTTON, microOffset = 'TalentMicroButton', func = function() _G.ToggleTalentFrame() end },
+		{text = _G.ACHIEVEMENT_BUTTON, microOffset = 'AchievementMicroButton', func = function() _G.ToggleAchievementFrame() end },
+		{text = _G.QUESTLOG_BUTTON or _G.QUEST_LOG, microOffset = 'QuestLogMicroButton', func = function() ToggleFrame(_G.QuestLogFrame) end },
+		{text = _G.SOCIAL_BUTTON, func = function() _G.ToggleFriendsFrame(1) end, icon = 796351, cropIcon = 10 },
+		{text = L["Calendar"], func = function() _G.GameTimeFrame:Click() end, icon = 235486, cropIcon = 1 },
+		{text = farmLabel, func = function() if E.FarmMode then E:FarmMode() end end },
+	}
 	if _G.BATTLEFIELD_MINIMAP then
 		tinsert(menuList, {text = _G.BATTLEFIELD_MINIMAP, func = function() if _G.ToggleBattlefieldMinimap then _G.ToggleBattlefieldMinimap() end end })
 	end
+	tinsert(menuList, {text = _G.TIMEMANAGER_TITLE, func = function() if _G.ToggleTimeManager then _G.ToggleTimeManager() else ToggleFrame(_G.TimeManagerFrame) end end, icon = 134376, cropIcon = 1 })
+	if _G.PLAYER_V_PLAYER and (not _G.SHOW_PVP_LEVEL or E.mylevel >= _G.SHOW_PVP_LEVEL) then
+		tinsert(menuList, {text = _G.PLAYER_V_PLAYER, microOffset = 'PVPMicroButton', func = function() if _G.TogglePVPFrame then _G.TogglePVPFrame() end end })
+	end
+	tinsert(menuList, {text = _G.LFG_TITLE, microOffset = 'LFDMicroButton', func = function() if _G.ToggleLFDParentFrame then _G.ToggleLFDParentFrame() end end })
 	if _G.LOOKING_FOR_RAID then
 		tinsert(menuList, {text = _G.LOOKING_FOR_RAID, func = function() if _G.ToggleLFRParentFrame then _G.ToggleLFRParentFrame() end end })
 	end
-end
-
-if (E.Wrath or E.Mists) and E.mylevel >= _G.SHOW_PVP_LEVEL then
-	tinsert(menuList, {text = _G.PLAYER_V_PLAYER, microOffset = 'PVPMicroButton', func = function() _G.TogglePVPFrame() end, })
-end
-
-if E.Modern or E.Wrath or E.Mists then
-	if not _G.ElvUI_Compat335 then
-		tinsert(menuList, {text = _G.COLLECTIONS, microOffset = 'CollectionsMicroButton', func = function() _G.ToggleCollectionsJournal() end, icon = E.Media.Textures.GoldCoins })
-	end
-	tinsert(menuList, {text = _G.LFG_TITLE, microOffset = (E.Modern or _G.ElvUI_Compat335) and 'LFDMicroButton' or 'LFGMicroButton', func = function() if E.Retail or _G.ElvUI_Compat335 then if _G.ToggleLFDParentFrame then _G.ToggleLFDParentFrame() end elseif E.Forever then _G.ToggleGroupFinderFrame() else _G.PVEFrame_ToggleFrame() end end })
-	tinsert(menuList, {text = L["Calendar"], func = function() _G.GameTimeFrame:Click() end, icon = 235486, cropIcon = E.Modern and 5 or 1 }) -- Interface\Calendar\MeetingIcon
-
-	if E.Forever then
-		tinsert(menuList, {text = _G.LEGACY_BUTTON, microOffset = 'LegacyMicroButton', func = function() _G.ToggleLegacySystemUI() end })
-	else
-		tinsert(menuList, {text = _G.ACHIEVEMENT_BUTTON, microOffset = 'AchievementMicroButton', func = function() _G.ToggleAchievementFrame() end })
-	end
-end
-
-if E.Retail or E.Mists then
-	tinsert(menuList, {text = _G.ENCOUNTER_JOURNAL, microOffset = 'EJMicroButton', func = function() if not IsAddOnLoaded('Blizzard_EncounterJournal') then E:LoadAddon('Blizzard_EncounterJournal') end ToggleFrame(_G.EncounterJournal) end })
-end
-
-if E.Modern then
-	if StoreEnabled and StoreEnabled() then
-		tinsert(menuList, {text = _G.BLIZZARD_STORE, microOffset = 'StoreMicroButton', func = function() _G.StoreMicroButton:Click() end })
-	end
-
-	if E.Retail then
-		if IsHousingServiceEnabled and IsHousingServiceEnabled() then
-			tinsert(menuList, {text = _G.HOUSING_MICRO_BUTTON, microOffset = 'HousingMicroButton', func = function() _G.HousingFramesUtil.ToggleHousingDashboard() end, icon = 7252953, cropIcon = 5 }) -- TEMP ICON
-		end
-
-		tinsert(menuList, {text = _G.GARRISON_TYPE_8_0_LANDING_PAGE_TITLE, microOffset = 'QuestLogMicroButton', func = function() _G.ExpansionLandingPageMinimapButton:ToggleLandingPage() end })
-	end
-
-	tinsert(menuList, {text = _G.PROFESSIONS_BUTTON, func = function() _G.ToggleProfessionsBook() end, icon = E.Forever and [[Interface\ICONS\INV_SideTab_Professions_c60]] or 136241, cropIcon = 5 }) -- Retail: Interface\ICONS\Trade_BlackSmithing
-	tinsert(menuList, {text = _G.QUESTLOG_BUTTON, microOffset = 'QuestLogMicroButton', func = function() _G.ToggleQuestLog() end })
+	tinsert(menuList, {text = _G.MAINMENU_BUTTON, microOffset = 'MainMenuMicroButton', func = ToggleGameMenuFromMinimap })
+	tinsert(menuList, {text = _G.HELP_BUTTON, microOffset = 'HelpMicroButton', func = function() _G.ToggleHelpFrame() end, icon = 132088, cropIcon = 8 })
+	tinsert(menuList, {text = storeLabel, microOffset = 'StoreMicroButton', bottom = true, func = OpenPrimeStore })
 else
-	tinsert(menuList, {text = _G.QUESTLOG_BUTTON or _G.QUEST_LOG, microOffset = 'QuestLogMicroButton', func = function() ToggleFrame(_G.QuestLogFrame) end })
-end
+	menuList = {
+		{text = _G.CHARACTER_BUTTON, microOffset = 'CharacterMicroButton', func = function() _G.ToggleCharacter('PaperDollFrame') end },
+		{text = E.Modern and _G.SPELLBOOK or _G.SPELLBOOK_ABILITIES_BUTTON, microOffset = 'SpellbookMicroButton', func = function() if PlayerSpellsUtil then PlayerSpellsUtil.ToggleSpellBookFrame() else ToggleFrame(_G.SpellBookFrame) end end },
+		{text = _G.TIMEMANAGER_TITLE, func = function() ToggleFrame(_G.TimeManagerFrame) end, icon = 134376, cropIcon = E.Modern and 5 or 1 }, -- Interface\ICONS\INV_Misc_PocketWatch_01
+		{text = _G.CHAT_CHANNELS, func = function() if _G.ToggleChannelFrame then _G.ToggleChannelFrame() elseif _G.ToggleFriendsFrame then _G.ToggleFriendsFrame(4) end end, icon = 2056011, cropIcon = E.Modern and 5 or 1 }, -- Interface\ICONS\UI_Chat
+		{text = _G.SOCIAL_BUTTON, func = function() _G.ToggleFriendsFrame() end, icon = 796351, cropIcon = 10 }, -- Interface\FriendsFrame\Battlenet-BattlenetIcon
+		{text = _G.TALENTS_BUTTON, microOffset = 'TalentMicroButton', func = function() if PlayerSpellsUtil then PlayerSpellsUtil.ToggleClassTalentFrame() else _G.ToggleTalentFrame() end end },
+		{text = _G.GUILD, microOffset = 'GuildMicroButton', func = function() if _G.ToggleGuildFrame then _G.ToggleGuildFrame() elseif _G.ToggleFriendsFrame then _G.ToggleFriendsFrame(3) end end },
+	}
 
-sort(menuList, function(a, b) if a and b and a.text and b.text then return a.text < b.text end end)
+	if (E.Wrath or E.Mists) and E.mylevel >= _G.SHOW_PVP_LEVEL then
+		tinsert(menuList, {text = _G.PLAYER_V_PLAYER, microOffset = 'PVPMicroButton', func = function() _G.TogglePVPFrame() end, })
+	end
 
--- want these two on the bottom
-tinsert(menuList, {
-	text = _G.MAINMENU_BUTTON,
-	microOffset = 'MainMenuMicroButton',
-	func = function()
-		if not _G.GameMenuFrame:IsShown() then
-			CloseMenus()
-			CloseAllWindows()
-			PlaySound(850) --IG_MAINMENU_OPEN
-			ShowUIPanel(_G.GameMenuFrame)
+	if E.Modern or E.Wrath or E.Mists then
+		tinsert(menuList, {text = _G.COLLECTIONS, microOffset = 'CollectionsMicroButton', func = function() _G.ToggleCollectionsJournal() end, icon = E.Media.Textures.GoldCoins })
+		tinsert(menuList, {text = _G.LFG_TITLE, microOffset = E.Modern and 'LFDMicroButton' or 'LFGMicroButton', func = function() if E.Retail then if _G.ToggleLFDParentFrame then _G.ToggleLFDParentFrame() end elseif E.Forever then _G.ToggleGroupFinderFrame() else _G.PVEFrame_ToggleFrame() end end })
+		tinsert(menuList, {text = L["Calendar"], func = function() _G.GameTimeFrame:Click() end, icon = 235486, cropIcon = E.Modern and 5 or 1 }) -- Interface\Calendar\MeetingIcon
+
+		if E.Forever then
+			tinsert(menuList, {text = _G.LEGACY_BUTTON, microOffset = 'LegacyMicroButton', func = function() _G.ToggleLegacySystemUI() end })
 		else
-			PlaySound(854) --IG_MAINMENU_QUIT
-			HideUIPanel(_G.GameMenuFrame)
-
-			if E.Modern then
-				MainMenuMicroButton:SetButtonState('NORMAL')
-			else
-				MainMenuMicroButton_SetNormal()
-			end
+			tinsert(menuList, {text = _G.ACHIEVEMENT_BUTTON, microOffset = 'AchievementMicroButton', func = function() _G.ToggleAchievementFrame() end })
 		end
 	end
-})
 
-tinsert(menuList, {text = _G.HELP_BUTTON, microOffset = not E.Modern and 'HelpMicroButton' or nil, bottom = true, func = function() _G.ToggleHelpFrame() end, icon = 132088, cropIcon = 8 })
+	if E.Retail or E.Mists then
+		tinsert(menuList, {text = _G.ENCOUNTER_JOURNAL, microOffset = 'EJMicroButton', func = function() if not IsAddOnLoaded('Blizzard_EncounterJournal') then E:LoadAddon('Blizzard_EncounterJournal') end ToggleFrame(_G.EncounterJournal) end })
+	end
+
+	if E.Modern then
+		if StoreEnabled and StoreEnabled() then
+			tinsert(menuList, {text = _G.BLIZZARD_STORE, microOffset = 'StoreMicroButton', func = function() _G.StoreMicroButton:Click() end })
+		end
+
+		if E.Retail then
+			if IsHousingServiceEnabled and IsHousingServiceEnabled() then
+				tinsert(menuList, {text = _G.HOUSING_MICRO_BUTTON, microOffset = 'HousingMicroButton', func = function() _G.HousingFramesUtil.ToggleHousingDashboard() end, icon = 7252953, cropIcon = 5 }) -- TEMP ICON
+			end
+
+			tinsert(menuList, {text = _G.GARRISON_TYPE_8_0_LANDING_PAGE_TITLE, microOffset = 'QuestLogMicroButton', func = function() _G.ExpansionLandingPageMinimapButton:ToggleLandingPage() end })
+		end
+
+		tinsert(menuList, {text = _G.PROFESSIONS_BUTTON, func = function() _G.ToggleProfessionsBook() end, icon = E.Forever and [[Interface\ICONS\INV_SideTab_Professions_c60]] or 136241, cropIcon = 5 }) -- Retail: Interface\ICONS\Trade_BlackSmithing
+		tinsert(menuList, {text = _G.QUESTLOG_BUTTON, microOffset = 'QuestLogMicroButton', func = function() _G.ToggleQuestLog() end })
+	else
+		tinsert(menuList, {text = _G.QUESTLOG_BUTTON or _G.QUEST_LOG, microOffset = 'QuestLogMicroButton', func = function() ToggleFrame(_G.QuestLogFrame) end })
+	end
+
+	sort(menuList, function(a, b) if a and b and a.text and b.text then return a.text < b.text end end)
+
+	-- want these two on the bottom
+	tinsert(menuList, {
+		text = _G.MAINMENU_BUTTON,
+		microOffset = 'MainMenuMicroButton',
+		func = ToggleGameMenuFromMinimap
+	})
+
+	tinsert(menuList, {text = _G.HELP_BUTTON, microOffset = not E.Modern and 'HelpMicroButton' or nil, bottom = true, func = function() _G.ToggleHelpFrame() end, icon = 132088, cropIcon = 8 })
+end
 
 M.RightClickMenu = menuFrame
 M.RightClickMenuList = menuList

@@ -1797,6 +1797,42 @@ PetTarget.resetSettings = ACH:Execute(L["Restore Defaults"], nil, 3, function() 
 PetTarget.copyFrom = ACH:Select(L["Copy From"], L["Select a unit to copy settings from."], 4, CopyFromFunc, true, nil, nil, function(_, value) UF:MergeUnitSettings(value, 'pettarget') E:RefreshGUI() end)
 PetTarget.generalGroup = GetOptionsTable_GeneralGroup(UF.CreateAndUpdateUF, 'pettarget')
 
+if _G.ElvUI_Compat335 then
+	local isRu = _G.GetLocale and _G.GetLocale() == 'ruRU'
+	local psName = (L and rawget(L, 'Prime Skull')) or (isRu and 'Череп-страж' or 'Prime Skull')
+	local function updatePrimeSkull()
+		local PS = E:GetModule('PrimeSkull', true)
+		if PS and PS.Update then PS:Update() end
+	end
+
+	IndividualUnits.primeSkull = ACH:Group(psName, nil, 11, nil, function(info) return E.db.unitframe.units.primeSkull[info[#info]] end, function(info, value) E.db.unitframe.units.primeSkull[info[#info]] = value; updatePrimeSkull() end)
+	local PSOpts = IndividualUnits.primeSkull.args
+	PSOpts.enable = ACH:Toggle(L["Enable"], nil, 1)
+	PSOpts.testMode = ACH:Execute(isRu and 'Показать/скрыть тест' or 'Toggle Test Mode', nil, 2, function() local PS = E:GetModule('PrimeSkull', true); if PS and PS.ToggleTestMode then PS:ToggleTestMode() end end)
+	PSOpts.resetSettings = ACH:Execute(L["Restore Defaults"], nil, 3, function() E:CopyTable(E.db.unitframe.units.primeSkull, P.unitframe.units.primeSkull) E:ResetMovers('ElvUF_PrimeSkullMover') updatePrimeSkull() end)
+	PSOpts.spacer1 = ACH:Spacer(4, 'full')
+	PSOpts.width = ACH:Range(L["Width"], nil, 5, { min = 80, max = 400, step = 1 })
+	PSOpts.height = ACH:Range(L["Height"], nil, 6, { min = 20, max = 120, step = 1 })
+
+	PSOpts.portraitGroup = ACH:Group(L["Portrait"], nil, 10, nil, function(info) return E.db.unitframe.units.primeSkull.portrait[info[#info]] end, function(info, value) E.db.unitframe.units.primeSkull.portrait[info[#info]] = value; updatePrimeSkull() end)
+	PSOpts.portraitGroup.inline = true
+	PSOpts.portraitGroup.args.enable = ACH:Toggle(L["Enable"], nil, 1)
+	PSOpts.portraitGroup.args.autoSize = ACH:Toggle(isRu and 'Авторазмер (по высоте)' or 'Auto Size', nil, 2)
+	PSOpts.portraitGroup.args.width = ACH:Range(L["Width"], nil, 3, { min = 20, max = 120, step = 1 }, nil, nil, nil, nil, function() return E.db.unitframe.units.primeSkull.portrait.autoSize end)
+	PSOpts.portraitGroup.args.position = ACH:Select(L["Position"], nil, 4, { LEFT = L["Left"], RIGHT = L["Right"] })
+
+	PSOpts.healthGroup = ACH:Group(L["Health"], nil, 20, nil, function(info) return E.db.unitframe.units.primeSkull.health[info[#info]] end, function(info, value) E.db.unitframe.units.primeSkull.health[info[#info]] = value; updatePrimeSkull() end)
+	PSOpts.healthGroup.inline = true
+	PSOpts.healthGroup.args.enable = ACH:Toggle(L["Enable"], nil, 1)
+	PSOpts.healthGroup.args.textFormat = ACH:Select(L["Text Format"], nil, 2, { CURRENT = 'CURRENT', CURRENT_MAX = 'CURRENT / MAX', CURRENT_PERCENT = 'CURRENT (%)', PERCENT = '%', DEFICIT = 'DEFICIT' }, nil, nil, function() return E.db.unitframe.units.primeSkull.health.text.format end, function(_, val) E.db.unitframe.units.primeSkull.health.text.format = val; updatePrimeSkull() end)
+
+	PSOpts.powerGroup = ACH:Group(isRu and 'Полоса опыта' or 'Experience Bar', nil, 30, nil, function(info) return E.db.unitframe.units.primeSkull.power[info[#info]] end, function(info, value) E.db.unitframe.units.primeSkull.power[info[#info]] = value; updatePrimeSkull() end)
+	PSOpts.powerGroup.inline = true
+	PSOpts.powerGroup.args.enable = ACH:Toggle(L["Enable"], nil, 1)
+	PSOpts.powerGroup.args.height = ACH:Range(L["Height"], nil, 2, { min = 3, max = 30, step = 1 })
+	PSOpts.powerGroup.args.textEnable = ACH:Toggle(L["Text"], nil, 3, nil, nil, nil, function() return E.db.unitframe.units.primeSkull.power.text.enable end, function(_, val) E.db.unitframe.units.primeSkull.power.text.enable = val; updatePrimeSkull() end)
+end
+
 -- Group
 UnitFrame.groupUnits = ACH:Group(L["Group Units"], nil, 20, 'tab', nil, nil, function() return not E.UnitFrames.Initialized end)
 local GroupUnits = UnitFrame.groupUnits.args

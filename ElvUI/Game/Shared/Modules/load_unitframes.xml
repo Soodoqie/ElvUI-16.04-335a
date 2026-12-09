@@ -46,6 +46,7 @@
 	<Script file='UnitFrames\Units\Pet.lua'/>
 	<Script file='UnitFrames\Units\PetTarget.lua'/>
 	<Script file='UnitFrames\Units\TargetTargetTarget.lua'/>
+	<Script file='UnitFrames\Units\PrimeSkull.lua'/>
 
 	<Script file='UnitFrames\Groups\Party.lua'/>
 	<Script file='UnitFrames\Groups\Raid.lua'/>

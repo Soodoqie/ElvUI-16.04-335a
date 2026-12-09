@@ -3252,6 +3252,100 @@ for i, role in next, { 'TANK', 'HEALER', 'DAMAGER' } do
 	P.unitframe.units.raidpet['ROLE'..i] = role
 end
 
+P.unitframe.units.primeSkull = {
+	enable = true,
+	width = 180,
+	height = 42,
+	health = {
+		enable = true,
+		useCustomColor = false,
+		color = { r = 0.31, g = 0.45, b = 0.63 },
+		text = {
+			enable = true,
+			format = 'CURRENT',
+			font = 'PT Sans Narrow',
+			size = 12,
+			outline = 'OUTLINE',
+			position = 'RIGHT',
+			xOffset = -4,
+			yOffset = 0,
+			useCustomColor = false,
+			color = { r = 1, g = 1, b = 1 },
+		},
+	},
+	power = {
+		enable = true,
+		height = 7,
+		useCustomColor = false,
+		color = { r = 0.58, g = 0.25, b = 0.88 },
+		text = {
+			enable = false,
+			font = 'PT Sans Narrow',
+			size = 10,
+			outline = 'OUTLINE',
+			position = 'CENTER',
+			xOffset = 0,
+			yOffset = 0,
+			useCustomColor = false,
+			color = { r = 1, g = 1, b = 1 },
+		},
+	},
+	portrait = {
+		enable = true,
+		autoSize = true,
+		width = 42,
+		position = 'LEFT',
+		crop = 0.14,
+	},
+	name = {
+		enable = true,
+		font = 'PT Sans Narrow',
+		size = 12,
+		outline = 'OUTLINE',
+		position = 'LEFT',
+		xOffset = 4,
+		yOffset = 4,
+		useCustomColor = false,
+		color = { r = 1, g = 1, b = 1 },
+	},
+	level = {
+		enable = true,
+		font = 'PT Sans Narrow',
+		size = 11,
+		outline = 'OUTLINE',
+		position = 'BOTTOMRIGHT',
+		xOffset = -2,
+		yOffset = 2,
+		useCustomColor = false,
+		color = { r = 1, g = 0.82, b = 0 },
+	},
+	stateText = {
+		enable = true,
+		font = 'PT Sans Narrow',
+		size = 10,
+		outline = 'OUTLINE',
+		position = 'BOTTOMLEFT',
+		xOffset = 4,
+		yOffset = 2,
+		useCustomColor = false,
+		color = { r = 0.85, g = 0.85, b = 0.85 },
+	},
+	indicators = {
+		attackIcon = {
+			enable = true,
+			size = 20,
+			position = 'TOPLEFT',
+			xOffset = -4,
+			yOffset = 4,
+		},
+		flash = false,
+		hitIndicator = {
+			enable = true,
+			size = 14,
+		},
+	},
+}
+
 --Actionbar
 local ACTION_SLOTS = _G.NUM_PET_ACTION_SLOTS or 10
 local STANCE_SLOTS = _G.NUM_STANCE_SLOTS or 10
@@ -3302,6 +3396,22 @@ P.actionbar = {
 		backdropSpacing = 2,
 		alpha = 1,
 		inheritGlobalFade = false,
+	},
+	barPrimeSkull = {
+		enabled = true,
+		mouseover = false,
+		buttons = 12,
+		buttonsPerRow = 12,
+		point = 'BOTTOMLEFT',
+		backdrop = true,
+		heightMult = 1,
+		widthMult = 1,
+		buttonsize = 32,
+		buttonspacing = 2,
+		backdropSpacing = 2,
+		alpha = 1,
+		inheritGlobalFade = false,
+		showHandle = false,
 	},
 	stanceBar = {
 		enabled = true,

@@ -53,8 +53,14 @@ function S:Ace3_CheckBoxIsEnable(widget)
 end
 
 function S:Ace3_CheckBoxSetDesaturated(value)
-	local widget = self:GetParent().obj
-	if value == true then
+	if self._elvUpdatingDesat then return end
+	local widget = self._widget or (self:GetParent() and self:GetParent().obj)
+	if value == true or value == 1 then
+		if _G.ElvUI_Compat335 then
+			self._elvUpdatingDesat = true
+			self:SetDesaturated(false)
+			self._elvUpdatingDesat = nil
+		end
 		self:SetVertexColor(.6, .6, .6, .8)
 	elseif S:Ace3_CheckBoxIsEnable(widget) then
 		if widget.checked then
@@ -135,6 +141,16 @@ function S:Ace3_SkinCheckBox(widget, check, checkbg, highlight)
 		checkbg:CreateBackdrop(nil, nil, nil, nil, nil, nil, nil, nil, true)
 		checkbg.backdrop:SetInside(widget.checkbg, 4, 4)
 
+		if _G.ElvUI_Compat335 then
+			-- On 3.3.5a, AceGUI WidgetBase:SetParent elevates child frames (checkbg.backdrop)
+			-- above widget.frame's own Texture regions, hiding `check` underneath the dark backdrop.
+			-- Reparenting `check` to checkbg.backdrop OVERLAY guarantees the checkmark stays visible.
+			checkbg.backdrop.obj = widget
+			check._widget = widget
+			check:SetParent(checkbg.backdrop)
+			check:SetDrawLayer('OVERLAY')
+		end
+
 		checkbg:SetTexture()
 		highlight:SetTexture()
 
@@ -144,6 +160,13 @@ function S:Ace3_SkinCheckBox(widget, check, checkbg, highlight)
 		if E.private.skins.checkBoxSkin then
 			S.Ace3_CheckBoxSetDesaturated(check, check:IsDesaturated())
 			hooksecurefunc(check, 'SetDesaturated', S.Ace3_CheckBoxSetDesaturated)
+			if _G.ElvUI_Compat335 then
+				hooksecurefunc(widget, 'SetValue', function(w)
+					if w and w.check then
+						S.Ace3_CheckBoxSetDesaturated(w.check, w.check:IsDesaturated())
+					end
+				end)
+			end
 
 			checkbg.backdrop:SetInside(widget.checkbg, 5, 5)
 			check:SetInside(widget.checkbg.backdrop)

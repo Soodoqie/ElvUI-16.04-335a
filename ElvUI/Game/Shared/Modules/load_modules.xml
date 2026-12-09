@@ -70,6 +70,7 @@
 	<Script file='ActionBars\StanceBar.lua'/>
 	<Script file='ActionBars\Bind.lua'/>
 	<Script file='ActionBars\MicroBar.lua'/>
+	<Script file='ActionBars\PrimeSkullBar.lua'/>
 
 	<Include file='load_unitframes.xml'/> <!-- yes it gets its own xml -->
 

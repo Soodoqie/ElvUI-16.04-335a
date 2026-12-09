@@ -35,6 +35,40 @@ S:AddCallback("Skin_Misc", function()
 		return _G.GameMenuButtonAddons or _G.GameMenuButtonAddOns
 	end
 
+	local function GetOrCreateStoreButton()
+		local btn = _G.GameMenuButtonStore or _G.ElvUI_GameMenuStoreButton
+		if not btn then
+			btn = CreateFrame("Button", "ElvUI_GameMenuStoreButton", GameMenuFrame, "GameMenuButtonTemplate")
+			local ref = _G.GameMenuButtonContinue or _G.GameMenuButtonOptions
+			local w = (ref and ref.GetWidth and ref:GetWidth()) or 144
+			local h = (ref and ref.GetHeight and ref:GetHeight()) or 21
+			if w <= 0 then w = 144 end
+			if h <= 0 then h = 21 end
+			btn:SetSize(w, h)
+			local isRu = _G.GetLocale and _G.GetLocale() == "ruRU"
+			btn:SetText((isRu and "Магазин") or _G.BLIZZARD_STORE or "Shop")
+			btn:SetScript("OnClick", function()
+				if _G.HideUIPanel then
+					_G.HideUIPanel(GameMenuFrame)
+				else
+					GameMenuFrame:Hide()
+				end
+				if E.OpenPrimeStore then
+					E.OpenPrimeStore()
+				else
+					local storeBtn = _G.StoreMicroButton or _G.PrimeStoreMinimapButton or _G.StoreMinimapButton
+					if storeBtn and storeBtn.Click then
+						storeBtn:Click()
+					elseif _G.ToggleStoreUI then
+						_G.ToggleStoreUI()
+					end
+				end
+			end)
+		end
+		btn:Show()
+		return btn
+	end
+
 	local function GetVoiceChatButton()
 		local btn = _G.GameMenuButtonVoiceChat or _G.GameMenuButtonVoiceChatUI or _G.GameMenuButtonVoice or _G.GameMenuButtonVoiceOptions or _G.GameMenuButtonVoiceChatOptions or _G.GameMenuButtonVoiceChatOption or _G.GameMenuFrameVoiceChat
 		if btn then return btn end
@@ -112,6 +146,7 @@ S:AddCallback("Skin_Misc", function()
 
 		local voiceButton = GetVoiceChatButton()
 		local elvBtn = _G.ElvUI_GameMenuButton or _G.ElvUI_MenuButton or GameMenuFrame.ElvUI
+		local storeButton = GetOrCreateStoreButton()
 
 		-- Формируем полный список кнопок в точном порядке для WoW Prime
 		local menuButtons = {
@@ -131,6 +166,8 @@ S:AddCallback("Skin_Misc", function()
 			_G.GameMenuButtonLogout,
 			_G.GameMenuButtonQuit,
 			_G.GameMenuButtonContinue,
+
+			storeButton,
 		}
 
 		local lastButton = nil
@@ -156,6 +193,8 @@ S:AddCallback("Skin_Misc", function()
 					if lastButton == feedbackButton and button == _G.GameMenuButtonOptions then
 						offsetY = -12
 					elseif (lastButton == elvBtn or (not elvBtn and lastButton == addonsButton)) and button == _G.GameMenuButtonLogout then
+						offsetY = -12
+					elseif button == storeButton then
 						offsetY = -12
 					end
 

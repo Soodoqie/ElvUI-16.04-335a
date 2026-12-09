@@ -397,3 +397,31 @@ end
 for i = 13, 15 do
 	CreateBarOptions(i)
 end
+
+if _G.ElvUI_Compat335 then
+	local isRu = _G.GetLocale and _G.GetLocale() == 'ruRU'
+	local skullBarName = (L and rawget(L, 'Prime Skull Bar')) or (isRu and 'Панель черепа-стража' or 'Prime Skull Bar')
+	local function updatePrimeSkullBar()
+		if AB.PositionAndSizeBarPrimeSkull then
+			AB:PositionAndSizeBarPrimeSkull()
+		end
+	end
+
+	ActionBar.args.barPrimeSkull = ACH:Group(skullBarName, nil, 17, nil, function(info) return E.db.actionbar.barPrimeSkull[info[#info]] end, function(info, value) E.db.actionbar.barPrimeSkull[info[#info]] = value; updatePrimeSkullBar() end, function() return not E.ActionBars.Initialized end)
+	local PSBar = ActionBar.args.barPrimeSkull.args
+	PSBar.enabled = ACH:Toggle(L["Enable"], nil, 1)
+	PSBar.restorePosition = ACH:Execute(L["Restore Bar"], nil, 2, function() E:CopyTable(E.db.actionbar.barPrimeSkull, P.actionbar.barPrimeSkull) E:ResetMovers('ElvBar_PrimeSkull') updatePrimeSkullBar() end)
+	PSBar.spacer1 = ACH:Spacer(3, 'full')
+	PSBar.backdrop = ACH:Toggle(L["Backdrop"], nil, 4)
+	PSBar.mouseover = ACH:Toggle(L["Mouseover"], nil, 5)
+	PSBar.inheritGlobalFade = ACH:Toggle(L["Inherit Global Fade"], nil, 6)
+	PSBar.showHandle = ACH:Toggle(isRu and 'Показать ручку перетаскивания' or 'Show Drag Handle', nil, 7)
+	PSBar.spacer2 = ACH:Spacer(8, 'full')
+	PSBar.buttons = ACH:Range(L["Buttons"], nil, 10, { min = 1, max = 12, step = 1 })
+	PSBar.buttonsPerRow = ACH:Range(L["Buttons Per Row"], nil, 11, { min = 1, max = 12, step = 1 })
+	PSBar.buttonsize = ACH:Range(L["Button Size"], nil, 12, { min = 15, max = 60, step = 1 })
+	PSBar.buttonspacing = ACH:Range(L["Button Spacing"], nil, 13, { min = -3, max = 20, step = 1 })
+	PSBar.backdropSpacing = ACH:Range(L["Backdrop Spacing"], nil, 14, { min = 0, max = 10, step = 1 })
+	PSBar.alpha = ACH:Range(L["Alpha"], nil, 15, { min = 0, max = 1, step = 0.01, isPercent = true })
+	PSBar.point = ACH:Select(L["Anchor Point"], nil, 16, { TOPLEFT = 'TOPLEFT', TOPRIGHT = 'TOPRIGHT', BOTTOMLEFT = 'BOTTOMLEFT', BOTTOMRIGHT = 'BOTTOMRIGHT' })
+end
