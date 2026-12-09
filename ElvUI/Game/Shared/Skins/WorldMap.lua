@@ -550,9 +550,304 @@ local function SkinClassic()
 	end
 end
 
+local function Skin335()
+	local WorldMapFrame = _G.WorldMapFrame
+	if not WorldMapFrame then return end
+
+	if (WorldMapFrame:GetFrameLevel() or 0) < 2 then
+		WorldMapFrame:SetFrameLevel(2)
+	end
+	WorldMapFrame:DisableDrawLayer('BACKGROUND')
+	WorldMapFrame:DisableDrawLayer('ARTWORK')
+	WorldMapFrame:DisableDrawLayer('OVERLAY')
+	WorldMapFrame:CreateBackdrop('Transparent')
+	if _G.WorldMapFrameCloseButton then
+		WorldMapFrame.backdrop:Point('TOPRIGHT', _G.WorldMapFrameCloseButton, -3, 0)
+	end
+	if _G.WorldMapTrackQuest then
+		WorldMapFrame.backdrop:Point('BOTTOMRIGHT', _G.WorldMapTrackQuest, 0, -3)
+	end
+	if WorldMapFrame.SetClampRectInsets then
+		WorldMapFrame:SetClampRectInsets(3, 0, 2, 1)
+	end
+
+	if _G.WorldMapFrameTitle then
+		_G.WorldMapFrameTitle:SetDrawLayer('BORDER')
+	end
+
+	if _G.WorldMapTitleButton then
+		_G.WorldMapTitleButton:Width(530)
+		if _G.WorldMapFrameMiniBorderLeft then
+			_G.WorldMapTitleButton:Point('TOPLEFT', _G.WorldMapFrameMiniBorderLeft, 'TOPLEFT', 4, 1)
+		end
+		_G.WorldMapTitleButton:Hide()
+	end
+
+	if _G.WorldMapDetailFrame then
+		_G.WorldMapDetailFrame:CreateBackdrop()
+		_G.WorldMapDetailFrame.backdrop:Point('TOPLEFT', -2, 2)
+		_G.WorldMapDetailFrame.backdrop:Point('BOTTOMRIGHT', 2, -1)
+	end
+
+	if _G.WorldMapQuestDetailScrollFrame then
+		_G.WorldMapQuestDetailScrollFrame:Width(348)
+		if _G.WorldMapDetailFrame then
+			_G.WorldMapQuestDetailScrollFrame:Point('BOTTOMLEFT', _G.WorldMapDetailFrame, 'BOTTOMLEFT', -25, -207)
+		end
+		_G.WorldMapQuestDetailScrollFrame:CreateBackdrop('Transparent')
+		_G.WorldMapQuestDetailScrollFrame.backdrop:Point('TOPLEFT', 24, 2)
+		_G.WorldMapQuestDetailScrollFrame.backdrop:Point('BOTTOMRIGHT', 23, -4)
+		_G.WorldMapQuestDetailScrollFrame.backdrop:SetFrameLevel(_G.WorldMapQuestDetailScrollFrame:GetFrameLevel())
+		_G.WorldMapQuestDetailScrollFrame:SetHitRectInsets(24, -23, 0, -2)
+	end
+	if _G.WorldMapQuestDetailScrollChildFrame then
+		_G.WorldMapQuestDetailScrollChildFrame:SetScale(1)
+	end
+	if _G.WorldMapQuestDetailScrollFrameTrack then
+		_G.WorldMapQuestDetailScrollFrameTrack:Kill()
+	end
+
+	if _G.WorldMapQuestRewardScrollFrame then
+		_G.WorldMapQuestRewardScrollFrame:Width(340)
+		if _G.WorldMapQuestDetailScrollFrame then
+			_G.WorldMapQuestRewardScrollFrame:Point('LEFT', _G.WorldMapQuestDetailScrollFrame, 'RIGHT', 8, 0)
+		end
+		_G.WorldMapQuestRewardScrollFrame:CreateBackdrop('Transparent')
+		_G.WorldMapQuestRewardScrollFrame.backdrop:Point('TOPLEFT', 20, 2)
+		_G.WorldMapQuestRewardScrollFrame.backdrop:Point('BOTTOMRIGHT', 22, -4)
+		_G.WorldMapQuestRewardScrollFrame.backdrop:SetFrameLevel(_G.WorldMapQuestRewardScrollFrame:GetFrameLevel())
+		_G.WorldMapQuestRewardScrollFrame:SetHitRectInsets(20, -22, 0, -2)
+	end
+	if _G.WorldMapQuestRewardScrollChildFrame then
+		_G.WorldMapQuestRewardScrollChildFrame:SetScale(1)
+	end
+	if _G.WorldMapQuestRewardScrollFrameTrack then
+		_G.WorldMapQuestRewardScrollFrameTrack:SetTexture()
+	end
+
+	if _G.WorldMapQuestScrollFrame then
+		if _G.WorldMapDetailFrame then
+			_G.WorldMapQuestScrollFrame:Point('TOPLEFT', _G.WorldMapDetailFrame, 'TOPRIGHT', 6, -1)
+		end
+		_G.WorldMapQuestScrollFrame:CreateBackdrop('Transparent')
+		_G.WorldMapQuestScrollFrame.backdrop:Point('TOPLEFT', 0, 2)
+		_G.WorldMapQuestScrollFrame.backdrop:Point('BOTTOMRIGHT', 25, -1)
+		_G.WorldMapQuestScrollFrame.backdrop:SetFrameLevel(_G.WorldMapQuestScrollFrame:GetFrameLevel())
+	end
+
+	if _G.WorldMapQuestSelectBar then
+		_G.WorldMapQuestSelectBar:SetTexture(E.Media.Textures.Highlight)
+		_G.WorldMapQuestSelectBar:SetAlpha(0.35)
+	end
+	if _G.WorldMapQuestHighlightBar then
+		_G.WorldMapQuestHighlightBar:SetTexture(E.Media.Textures.Highlight)
+		_G.WorldMapQuestHighlightBar:SetAlpha(0.35)
+	end
+
+	if _G.WorldMapQuestScrollFrameScrollBar then
+		S:HandleScrollBar(_G.WorldMapQuestScrollFrameScrollBar)
+		if _G.WorldMapQuestScrollFrame then
+			_G.WorldMapQuestScrollFrameScrollBar:Point('TOPLEFT', _G.WorldMapQuestScrollFrame, 'TOPRIGHT', 5, -19)
+			_G.WorldMapQuestScrollFrameScrollBar:Point('BOTTOMLEFT', _G.WorldMapQuestScrollFrame, 'BOTTOMRIGHT', 5, 20)
+		end
+	end
+	if _G.WorldMapQuestDetailScrollFrameScrollBar then
+		S:HandleScrollBar(_G.WorldMapQuestDetailScrollFrameScrollBar)
+		if _G.WorldMapQuestDetailScrollFrame then
+			_G.WorldMapQuestDetailScrollFrameScrollBar:Point('TOPLEFT', _G.WorldMapQuestDetailScrollFrame, 'TOPRIGHT', 3, -19)
+			_G.WorldMapQuestDetailScrollFrameScrollBar:Point('BOTTOMLEFT', _G.WorldMapQuestDetailScrollFrame, 'BOTTOMRIGHT', 3, 17)
+		end
+	end
+	if _G.WorldMapQuestRewardScrollFrameScrollBar then
+		S:HandleScrollBar(_G.WorldMapQuestRewardScrollFrameScrollBar)
+		if _G.WorldMapQuestRewardScrollFrame then
+			_G.WorldMapQuestRewardScrollFrameScrollBar:Point('TOPLEFT', _G.WorldMapQuestRewardScrollFrame, 'TOPRIGHT', 2, -19)
+			_G.WorldMapQuestRewardScrollFrameScrollBar:Point('BOTTOMLEFT', _G.WorldMapQuestRewardScrollFrame, 'BOTTOMRIGHT', 2, 17)
+		end
+	end
+
+	if _G.WorldMapFrameCloseButton then
+		S:HandleCloseButton(_G.WorldMapFrameCloseButton)
+	end
+
+	if _G.WorldMapFrameSizeDownButton then
+		_G.WorldMapFrameSizeDownButton:ClearAllPoints()
+		if _G.WorldMapFrameCloseButton then
+			_G.WorldMapFrameSizeDownButton:Point('RIGHT', _G.WorldMapFrameCloseButton, 'LEFT', 4, 0)
+		end
+		_G.WorldMapFrameSizeDownButton.SetPoint = E.noop
+		local hl = _G.WorldMapFrameSizeDownButton:GetHighlightTexture()
+		if hl then hl:Kill() end
+		S:HandleNextPrevButton(_G.WorldMapFrameSizeDownButton, 'down', nil, true)
+		_G.WorldMapFrameSizeDownButton:Size(26)
+	end
+
+	if _G.WorldMapFrameSizeUpButton then
+		local hl = _G.WorldMapFrameSizeUpButton:GetHighlightTexture()
+		if hl then hl:Kill() end
+		S:HandleNextPrevButton(_G.WorldMapFrameSizeUpButton, 'up', nil, true)
+		_G.WorldMapFrameSizeUpButton:Size(26)
+	end
+
+	local function skinMapDropDown(dd)
+		if not dd then return end
+		S:HandleDropDownBox(dd)
+		local ddName = dd.GetName and dd:GetName()
+		local btn = ddName and _G[ddName..'Button']
+		if btn then
+			btn:SetFrameLevel((dd:GetFrameLevel() or 1) + 2)
+			btn:EnableMouse(true)
+		end
+	end
+
+	skinMapDropDown(_G.WorldMapLevelDropDown)
+	skinMapDropDown(_G.WorldMapZoneMinimapDropDown)
+	skinMapDropDown(_G.WorldMapContinentDropDown)
+	skinMapDropDown(_G.WorldMapZoneDropDown)
+
+	if _G.WorldMapLevelUpButton and _G.WorldMapLevelDropDown then
+		_G.WorldMapLevelUpButton:Point('TOPLEFT', _G.WorldMapLevelDropDown, 'TOPRIGHT', -6, 4)
+	end
+	if _G.WorldMapLevelDownButton and _G.WorldMapLevelDropDown then
+		_G.WorldMapLevelDownButton:Point('BOTTOMLEFT', _G.WorldMapLevelDropDown, 'BOTTOMRIGHT', -6, 0)
+	end
+
+	if _G.WorldMapZoomOutButton then
+		S:HandleButton(_G.WorldMapZoomOutButton)
+		if _G.WorldMapZoneDropDown then
+			_G.WorldMapZoomOutButton:Point('LEFT', _G.WorldMapZoneDropDown, 'RIGHT', 0, 3)
+		end
+	end
+
+	if _G.WorldMapTrackQuest then S:HandleCheckBox(_G.WorldMapTrackQuest) end
+	if _G.WorldMapQuestShowObjectives then S:HandleCheckBox(_G.WorldMapQuestShowObjectives) end
+
+	if _G.WorldMapFrameAreaLabel then
+		_G.WorldMapFrameAreaLabel:FontTemplate(nil, 50, 'OUTLINE')
+		_G.WorldMapFrameAreaLabel:SetShadowOffset(2, -2)
+		_G.WorldMapFrameAreaLabel:SetTextColor(0.90, 0.8294, 0.6407)
+	end
+	if _G.WorldMapFrameAreaDescription then
+		_G.WorldMapFrameAreaDescription:FontTemplate(nil, 40, 'OUTLINE')
+		_G.WorldMapFrameAreaDescription:SetShadowOffset(2, -2)
+	end
+	if _G.WorldMapZoneInfo then
+		_G.WorldMapZoneInfo:FontTemplate(nil, 27, 'OUTLINE')
+		_G.WorldMapZoneInfo:SetShadowOffset(2, -2)
+	end
+
+	if _G.WorldMapLevelDropDown then
+		_G.WorldMapLevelDropDown.SetPoint = E.noop
+	end
+
+	local setPoint = _G.UIParent and _G.UIParent.SetPoint
+	local currentMapMode
+
+	local function SmallSkin()
+		local settings = _G.WORLDMAP_SETTINGS
+		if settings and settings.advanced then
+			if currentMapMode == 0 then return end
+			currentMapMode = 0
+			WorldMapFrame.backdrop:Point('TOPLEFT', 3, 2)
+			if _G.WorldMapFrameCloseButton then
+				WorldMapFrame.backdrop:Point('TOPRIGHT', _G.WorldMapFrameCloseButton, -3, 0)
+			end
+			if _G.WorldMapDetailFrame and _G.WorldMapDetailFrame.backdrop then
+				_G.WorldMapDetailFrame.backdrop:Point('TOPLEFT', -2, 2)
+				_G.WorldMapDetailFrame.backdrop:Point('BOTTOMRIGHT', 1, -1)
+			end
+			if setPoint and _G.WorldMapLevelDropDown and _G.WorldMapPositioningGuide then
+				setPoint(_G.WorldMapLevelDropDown, 'TOPRIGHT', _G.WorldMapPositioningGuide, 'TOPRIGHT', -419, -24)
+			end
+		else
+			if currentMapMode == 1 then return end
+			currentMapMode = 1
+			WorldMapFrame.backdrop:Point('TOPLEFT', 11, -12)
+			if _G.WorldMapFrameCloseButton then
+				WorldMapFrame.backdrop:Point('TOPRIGHT', _G.WorldMapFrameCloseButton, -1, 0)
+			end
+			if _G.WorldMapDetailFrame and _G.WorldMapDetailFrame.backdrop then
+				_G.WorldMapDetailFrame.backdrop:Point('TOPLEFT', -2, 2)
+				_G.WorldMapDetailFrame.backdrop:Point('BOTTOMRIGHT', 2, -1)
+			end
+			if setPoint and _G.WorldMapLevelDropDown and _G.WorldMapPositioningGuide then
+				setPoint(_G.WorldMapLevelDropDown, 'TOPRIGHT', _G.WorldMapPositioningGuide, 'TOPRIGHT', -439, -38)
+			end
+		end
+	end
+
+	local function LargeSkin()
+		if currentMapMode == 2 then return end
+		currentMapMode = 2
+		if _G.WorldMapDetailFrame then
+			WorldMapFrame.backdrop:Point('TOPLEFT', _G.WorldMapDetailFrame, 'TOPLEFT', -8, 70)
+		end
+		if _G.WorldMapFrameCloseButton then
+			WorldMapFrame.backdrop:Point('TOPRIGHT', _G.WorldMapFrameCloseButton, -3, 0)
+		end
+		if _G.WorldMapDetailFrame and _G.WorldMapDetailFrame.backdrop then
+			_G.WorldMapDetailFrame.backdrop:Point('TOPLEFT', -1, 1)
+			_G.WorldMapDetailFrame.backdrop:Point('BOTTOMRIGHT', 1, -1)
+		end
+		if setPoint and _G.WorldMapLevelDropDown and _G.WorldMapPositioningGuide then
+			setPoint(_G.WorldMapLevelDropDown, 'TOPRIGHT', _G.WorldMapPositioningGuide, 'TOPRIGHT', -50, -35)
+		end
+	end
+
+	local function QuestSkin()
+		if currentMapMode == 3 then return end
+		currentMapMode = 3
+		if _G.WorldMapDetailFrame then
+			WorldMapFrame.backdrop:Point('TOPLEFT', _G.WorldMapDetailFrame, 'TOPLEFT', -9, 70)
+		end
+		if _G.WorldMapFrameCloseButton then
+			WorldMapFrame.backdrop:Point('TOPRIGHT', _G.WorldMapFrameCloseButton, -3, 0)
+		end
+		if _G.WorldMapDetailFrame and _G.WorldMapDetailFrame.backdrop then
+			_G.WorldMapDetailFrame.backdrop:Point('TOPLEFT', -1, 1)
+			_G.WorldMapDetailFrame.backdrop:Point('BOTTOMRIGHT', 1, -1)
+		end
+		if setPoint and _G.WorldMapLevelDropDown and _G.WorldMapPositioningGuide then
+			setPoint(_G.WorldMapLevelDropDown, 'TOPRIGHT', _G.WorldMapPositioningGuide, 'TOPRIGHT', -50, -35)
+		end
+	end
+
+	local function FixSkin()
+		local settings = _G.WORLDMAP_SETTINGS
+		if not settings then
+			LargeSkin()
+			return
+		end
+		if settings.size == _G.WORLDMAP_FULLMAP_SIZE then
+			LargeSkin()
+		elseif settings.size == _G.WORLDMAP_WINDOWED_SIZE then
+			SmallSkin()
+		elseif settings.size == _G.WORLDMAP_QUESTLIST_SIZE then
+			QuestSkin()
+		end
+	end
+
+	if not E.private.general.worldMap then
+		WorldMapFrame:EnableMouse(false)
+		WorldMapFrame.EnableMouse = E.noop
+	end
+
+	WorldMapFrame.backdrop:EnableMouse(true)
+
+	FixSkin()
+
+	if _G.WorldMapFrame_SetQuestMapView then hooksecurefunc('WorldMapFrame_SetQuestMapView', QuestSkin) end
+	if _G.WorldMapFrame_SetFullMapView then hooksecurefunc('WorldMapFrame_SetFullMapView', LargeSkin) end
+	if _G.WorldMapFrame_SetMiniMode then hooksecurefunc('WorldMapFrame_SetMiniMode', SmallSkin) end
+	if _G.ToggleMapFramerate then hooksecurefunc('ToggleMapFramerate', FixSkin) end
+	if _G.WorldMapFrame_ToggleAdvanced then hooksecurefunc('WorldMapFrame_ToggleAdvanced', FixSkin) end
+end
+
 function S:WorldMapFrame()
 	if E.Modern then
 		SkinMainline()
+	elseif _G.ElvUI_Compat335 then
+		Skin335()
 	else
 		SkinClassic()
 	end
