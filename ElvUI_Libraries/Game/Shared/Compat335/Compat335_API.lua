@@ -1072,16 +1072,31 @@ end
 
 -- C_UnitAuras (maps 3.3.5a 11-return UnitAura -> modern AuraData table!)
 do
-	local instanceCounter = 0
+	local HARMFUL_SLOT_OFFSET = 1000
 	local instanceCache = setmetatable({}, { __mode = 'v' })
+	local unitCaches = {}
+
+	local function hashName(name)
+		local h = 5381
+		for i = 1, #name do
+			h = (h * 33 + string.byte(name, i)) % 9999999
+		end
+		return h
+	end
+
+	local function makeAuraID(isHarmful, index, spellId, name)
+		local slotTag = (isHarmful and 100 or 0) + (index % 100)
+		local spellTag = (type(spellId) == 'number' and (spellId % 10000000)) or (type(name) == 'string' and hashName(name)) or 0
+		return slotTag * 10000000 + spellTag
+	end
 
 	local function packAura(unit, index, filter)
 		local unitAura = _G.UnitAura
 		if not unit or not index or not unitAura then return nil end
 		local name, _, icon, count, dispelName, duration, expirationTime, sourceUnit, isStealable, shouldConsolidate, spellId = unitAura(unit, index, filter)
 		if not name then return nil end
-		instanceCounter = instanceCounter + 1
 		local isHarmful = (type(filter) == 'string' and strfind(filter, 'HARMFUL', 1, true) ~= nil)
+		local auraID = makeAuraID(isHarmful, index, spellId, name)
 		local data = {
 			name = name,
 			icon = icon,
@@ -1099,17 +1114,33 @@ do
 			nameplateShowAll = false,
 			timeMod = 1,
 			points = {},
-			auraInstanceID = instanceCounter,
+			auraInstanceID = auraID,
 			isHelpful = not isHarmful,
 			isHarmful = isHarmful,
 			isRaid = false,
 			isNameplateOnly = false,
 			_unit = unit,
 			_index = index,
-			_filter = filter,
+			_filter = filter or (isHarmful and 'HARMFUL' or 'HELPFUL'),
 		}
-		instanceCache[instanceCounter] = data
+		instanceCache[auraID] = data
+		local uCache = unitCaches[unit]
+		if not uCache then
+			uCache = { HELPFUL = {}, HARMFUL = {} }
+			unitCaches[unit] = uCache
+		end
+		uCache[isHarmful and 'HARMFUL' or 'HELPFUL'][auraID] = data
 		return data
+	end
+
+	local function getCachedAura(unit, auraInstanceID)
+		if not auraInstanceID then return nil end
+		local uCache = unit and unitCaches[unit]
+		if uCache then
+			local found = uCache.HELPFUL[auraInstanceID] or uCache.HARMFUL[auraInstanceID]
+			if found then return found end
+		end
+		return instanceCache[auraInstanceID]
 	end
 
 	mergeNS('C_UnitAuras', {
@@ -1123,17 +1154,30 @@ do
 			return packAura(unit, index, filter and ('HARMFUL|' .. filter) or 'HARMFUL')
 		end,
 		GetAuraDataBySlot = function(unit, slot)
+			if not unit or not slot then return nil end
+			if slot > HARMFUL_SLOT_OFFSET then
+				return packAura(unit, slot - HARMFUL_SLOT_OFFSET, 'HARMFUL')
+			end
 			return packAura(unit, slot, 'HELPFUL')
 		end,
 		GetAuraSlots = function(unit, filter, maxSlots)
 			local unitAura = _G.UnitAura
 			if not unit or not unitAura then return nil end
+			local isHarmful = (type(filter) == 'string' and strfind(filter, 'HARMFUL', 1, true) ~= nil)
+			local uCache = unitCaches[unit]
+			if uCache then
+				local bucket = uCache[isHarmful and 'HARMFUL' or 'HELPFUL']
+				if bucket then
+					for k in pairs(bucket) do bucket[k] = nil end
+				end
+			end
+			local baseOffset = isHarmful and HARMFUL_SLOT_OFFSET or 0
 			local slots = {}
 			local i = 1
 			while true do
 				local name = unitAura(unit, i, filter)
 				if not name then break end
-				tinsert(slots, i)
+				tinsert(slots, baseOffset + i)
 				if maxSlots and #slots >= maxSlots then break end
 				i = i + 1
 			end
@@ -1164,17 +1208,17 @@ do
 			return nil
 		end,
 		GetAuraDataByAuraInstanceID = function(unit, auraInstanceID)
-			return auraInstanceID and instanceCache[auraInstanceID] or nil
+			return getCachedAura(unit, auraInstanceID)
 		end,
 		GetAuraApplicationDisplayCount = function(unit, auraInstanceID, minDisplay, maxDisplay)
-			local data = auraInstanceID and instanceCache[auraInstanceID]
+			local data = getCachedAura(unit, auraInstanceID)
 			local apps = data and data.applications or 0
 			if apps < (minDisplay or 2) then return '' end
 			if maxDisplay and apps > maxDisplay then return '*' end
 			return tostring(apps)
 		end,
 		GetAuraDuration = function(unit, auraInstanceID)
-			local data = auraInstanceID and instanceCache[auraInstanceID]
+			local data = getCachedAura(unit, auraInstanceID)
 			if not data then return nil end
 			return {
 				start = (data.expirationTime or 0) - (data.duration or 0),
@@ -1188,7 +1232,31 @@ do
 			}
 		end,
 		GetAuraDispelTypeColor = function() return nil end,
-		IsAuraFilteredOutByInstanceID = function() return false end,
+		IsAuraFilteredOutByInstanceID = function(unit, auraInstanceID, filter)
+			local data = getCachedAura(unit, auraInstanceID)
+			if not data then return true end
+			if not filter or filter == '' then return false end
+			for token in string.gmatch(filter, '[^|%s]+') do
+				if token == 'HELPFUL' then
+					if not data.isHelpful then return true end
+				elseif token == 'HARMFUL' then
+					if not data.isHarmful then return true end
+				elseif token == 'PLAYER' then
+					if data.sourceUnit ~= 'player' and data.sourceUnit ~= 'vehicle' then return true end
+				elseif token == 'RAID' then
+					if not data.isRaid then return true end
+				elseif token == 'CANCELABLE' then
+					if not data.isHelpful then return true end
+				elseif token == 'NOT_CANCELABLE' then
+					if data.isHelpful then return true end
+				elseif token == 'RAID_PLAYER_DISPELLABLE' then
+					if not (data.isHarmful and data.dispelName and data.dispelName ~= '') then return true end
+				elseif token == 'CROWD_CONTROL' or token == 'BIG_DEFENSIVE' or token == 'EXTERNAL_DEFENSIVE' or token == 'RAID_IN_COMBAT' or token == 'IMPORTANT' then
+					return true
+				end
+			end
+			return false
+		end,
 		WantsAlteredForm = function() return false end,
 	})
 end

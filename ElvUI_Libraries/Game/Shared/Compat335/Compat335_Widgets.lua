@@ -376,6 +376,13 @@ local function patchFrameMT(mt)
 		local origReg = rawget(mt, 'RegisterEvent')
 		if origReg then
 			mt.RegisterUnitEvent = makePolyfillRegisterUnitEvent(origReg)
+			mt.RegisterEvent = function(self, event, ...)
+				local state = unitEventRegistry[self]
+				if state and event and state.events[event] then
+					state.events[event] = nil
+				end
+				return origReg(self, event, ...)
+			end
 		end
 		local origIsReg = rawget(mt, 'IsEventRegistered')
 		if origIsReg then mt.IsEventRegistered = Polyfill_IsEventRegistered(origIsReg) end

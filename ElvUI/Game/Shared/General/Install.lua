@@ -104,23 +104,61 @@ function E:SetupChat(noDisplayMsg)
 		FCF_StopDragging(frame)
 	end
 
+	local function removeAllGroups(cf)
+		if not cf then return end
+		if cf.RemoveAllMessageGroups then
+			cf:RemoveAllMessageGroups()
+		elseif _G.ChatFrame_RemoveAllMessageGroups then
+			_G.ChatFrame_RemoveAllMessageGroups(cf)
+		end
+	end
+
+	local function addGroup(cf, group)
+		if not cf or not group then return end
+		if cf.AddMessageGroup then
+			cf:AddMessageGroup(group)
+		elseif _G.ChatFrame_AddMessageGroup and (not _G.ChatTypeGroup or _G.ChatTypeGroup[group]) then
+			_G.ChatFrame_AddMessageGroup(cf, group)
+		end
+	end
+
+	local function addChannel(cf, chan)
+		if not cf or not chan then return end
+		if cf.AddChannel then
+			cf:AddChannel(chan)
+		elseif _G.ChatFrame_AddChannel then
+			_G.ChatFrame_AddChannel(cf, chan)
+		end
+	end
+
+	local function removeChannel(cf, chan)
+		if not cf or not chan then return end
+		if cf.RemoveChannel then
+			cf:RemoveChannel(chan)
+		elseif _G.ChatFrame_RemoveChannel then
+			_G.ChatFrame_RemoveChannel(cf, chan)
+		end
+	end
+
 	local leftChat = _G.ChatFrame1
-	leftChat:RemoveAllMessageGroups()
+	removeAllGroups(leftChat)
 
 	for _, v in next, GROUPS_LEFT do
-		leftChat:AddMessageGroup(v)
+		addGroup(leftChat, v)
 	end
 
-	rightChat:RemoveAllMessageGroups()
+	if rightChat then
+		removeAllGroups(rightChat)
 
-	-- keys taken from `ChatTypeGroup` which weren't added above to ChatFrame1 but keeping CHANNEL
-	for _, v in next, GROUPS_RIGHT do
-		rightChat:AddMessageGroup(v)
+		-- keys taken from `ChatTypeGroup` which weren't added above to ChatFrame1 but keeping CHANNEL
+		for _, v in next, GROUPS_RIGHT do
+			addGroup(rightChat, v)
+		end
 	end
 
-	leftChat:AddChannel(GENERAL)
-	leftChat:RemoveChannel(TRADE)
-	rightChat:AddChannel(TRADE)
+	addChannel(leftChat, GENERAL)
+	removeChannel(leftChat, TRADE)
+	addChannel(rightChat, TRADE)
 
 	-- set the chat groups names in class color to enabled for all chat groups which players names appear
 	for _, v in next, GROUPS_CHANNEL do

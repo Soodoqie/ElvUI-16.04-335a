@@ -290,6 +290,85 @@ local function isEventlessUnit(unit)
 	return unit:match('%w+target')
 end
 
+-- WoW 3.3.5a native unit popup menu (SecureTemplates uses '*type2' = 'menu' calling self.menu)
+local togglemenu335
+if _G.ElvUI_Compat335 then
+	local secureDropdown
+	local function InitializeSecureMenu(self)
+		local unit = self.unit
+		if not unit then return end
+
+		local unitType = unit:match('^([a-z]+)[0-9]+$') or unit
+		local menu
+		if unitType == 'party' then
+			menu = 'PARTY'
+		elseif unitType == 'boss' then
+			menu = 'BOSS'
+		elseif unitType == 'focus' then
+			menu = 'FOCUS'
+		elseif unitType == 'arenapet' or unitType == 'arena' then
+			menu = 'ARENAENEMY'
+		elseif _G.UnitIsUnit and _G.UnitIsUnit(unit, 'player') then
+			menu = 'SELF'
+		elseif _G.UnitIsUnit and _G.UnitIsUnit(unit, 'vehicle') then
+			menu = 'VEHICLE'
+		elseif _G.UnitIsUnit and _G.UnitIsUnit(unit, 'pet') then
+			menu = 'PET'
+		elseif _G.UnitIsPlayer and _G.UnitIsPlayer(unit) then
+			if _G.UnitInRaid and _G.UnitInRaid(unit) then
+				menu = 'RAID_PLAYER'
+			elseif _G.UnitInParty and _G.UnitInParty(unit) then
+				menu = 'PARTY'
+			else
+				menu = 'PLAYER'
+			end
+		elseif _G.UnitIsUnit and _G.UnitIsUnit(unit, 'target') then
+			menu = 'TARGET'
+		end
+
+		if menu and _G.UnitPopup_ShowMenu then
+			_G.UnitPopup_ShowMenu(self, menu, unit)
+		end
+	end
+
+	togglemenu335 = function(self, unit)
+		unit = unit or self.__unit or self.unit or (self.GetAttribute and self:GetAttribute('unit'))
+		if not unit then return end
+
+		if not secureDropdown then
+			secureDropdown = _G.SecureTemplatesDropdown or CreateFrame('Frame', 'SecureTemplatesDropdown', _G.UIParent, 'UIDropDownMenuTemplate')
+			secureDropdown:SetID(1)
+			if _G.UnitPopupFrames then
+				local dropdownName = secureDropdown:GetName()
+				local found = false
+				for i = 1, #_G.UnitPopupFrames do
+					if _G.UnitPopupFrames[i] == dropdownName then
+						found = true
+						break
+					end
+				end
+				if not found and dropdownName then
+					tinsert(_G.UnitPopupFrames, dropdownName)
+				end
+			end
+			if _G.UIDropDownMenu_Initialize then
+				_G.UIDropDownMenu_Initialize(secureDropdown, InitializeSecureMenu, 'MENU')
+			end
+		end
+
+		if secureDropdown.openedFor and secureDropdown.openedFor ~= self and _G.CloseDropDownMenus then
+			_G.CloseDropDownMenus()
+		end
+
+		secureDropdown.unit = string.lower(unit)
+		secureDropdown.openedFor = self
+
+		if _G.ToggleDropDownMenu then
+			_G.ToggleDropDownMenu(1, nil, secureDropdown, 'cursor')
+		end
+	end
+end
+
 local function initObject(unit, style, styleFunc, header, ...)
 	local num = select('#', ...)
 	for i = 1, num do
@@ -334,7 +413,10 @@ local function initObject(unit, style, styleFunc, header, ...)
 		if(not header) then
 			-- No header means it's a frame created through :Spawn().
 			object:SetAttribute('*type1', 'target')
-			object:SetAttribute('*type2', 'togglemenu')
+			object:SetAttribute('*type2', togglemenu335 and 'menu' or 'togglemenu')
+			if togglemenu335 then
+				object.menu = togglemenu335
+			end
 			object:SetAttribute('toggleForVehicle', true)
 
 			if(isEventlessUnit(objectUnit)) then
@@ -343,6 +425,9 @@ local function initObject(unit, style, styleFunc, header, ...)
 				oUF:HandleUnit(object)
 			end
 		else
+			if togglemenu335 then
+				object.menu = togglemenu335
+			end
 			-- update the frame when its prev unit is replaced with a new one
 			-- updateRaid relies on UnitGUID to detect the unit change
 			object:RegisterEvent('GROUP_ROSTER_UPDATE', updateRaid, true)
@@ -706,6 +791,9 @@ do
 			clique:RunAttribute('clickcast_register')
 		end
 	]]
+	if _G.ElvUI_Compat335 then
+		initialConfigFunction = initialConfigFunction:gsub("'togglemenu'", "'menu'")
+	end
 
 	local headerMixin = {}
 	--[[ header:SetVisibility(visibility)

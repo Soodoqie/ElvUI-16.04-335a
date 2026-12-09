@@ -250,20 +250,40 @@ end
 
 -- Blizzard didnt implement the tooltip functions on Era or Mists
 function oUF:GetAuraIndexByInstanceID(unit, auraInstanceID, filter)
+	local cached = (auraInfo[unit] and auraInfo[unit][auraInstanceID]) or GetAuraDataByAuraInstanceID(unit, auraInstanceID)
+	local fallbackIdx
 	local index = 1
 	local aura = GetAuraDataByIndex(unit, index, filter)
 	while aura do
 		if aura.auraInstanceID == auraInstanceID then
 			return index
 		end
+		if not fallbackIdx and cached and ((cached.spellId and aura.spellId == cached.spellId) or (cached.name and aura.name == cached.name)) then
+			fallbackIdx = index
+		end
 
 		index = index + 1
 		aura = GetAuraDataByIndex(unit, index, filter)
 	end
+	return fallbackIdx
 end
 
 function oUF:SetTooltipByAuraInstanceID(tt, unit, auraInstanceID, filter)
-	if not auraInstanceID then
+	if not auraInstanceID or not unit then
+		return
+	end
+
+	if _G.ElvUI_Compat335 then
+		local index = oUF:GetAuraIndexByInstanceID(unit, auraInstanceID, filter)
+		if index then
+			if tt.SetUnitAura then
+				tt:SetUnitAura(unit, index, filter)
+			elseif filter == 'HELPFUL' then
+				tt:SetUnitBuff(unit, index)
+			else
+				tt:SetUnitDebuff(unit, index)
+			end
+		end
 		return
 	end
 

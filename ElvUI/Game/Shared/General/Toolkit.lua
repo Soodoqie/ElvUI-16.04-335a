@@ -509,7 +509,8 @@ local function FontTemplate(fs, fontName, fontSize, fontStyle, skip)
 
 	-- grab values from profile before conversion
 	if not fontStyle then fontStyle = E.db.general.fontStyle or P.general.fontStyle end
-	if not fontSize then fontSize = E.db.general.fontSize or P.general.fontSize end
+	if not fontSize or fontSize <= 0 then fontSize = E.db.general.fontSize or P.general.fontSize or 12 end
+	if not fontSize or fontSize <= 0 then fontSize = 12 end
 	if fontStyle == 'NONE' then fontStyle = '' end -- none isnt a real style
 
 	local slug = E:CanFlagSlug(fontStyle)

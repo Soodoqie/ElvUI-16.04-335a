@@ -939,6 +939,9 @@ function CH:UpdateEditboxFont(chatFrame)
 		local id = chatFrame:GetID()
 		local font, outline = CH.db.font, CH.db.fontOutline
 		local _, fontSize = _G.FCF_GetChatWindowInfo(id)
+		if not fontSize or fontSize <= 0 then
+			fontSize = CH.db.fontSize or E.db.general.fontSize or 12
+		end
 
 		editbox:FontTemplate(font, fontSize, outline)
 

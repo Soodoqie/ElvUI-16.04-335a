@@ -75,6 +75,7 @@ local function CreateAuraBar(element, index)
 	local bar = CreateFrame('StatusBar', element:GetName() .. 'StatusBar' .. index, element)
 	bar:SetStatusBarTexture([[Interface\TargetingFrame\UI-StatusBar]])
 	bar:SetMinMaxValues(0, 1)
+	bar.UpdateTooltip = OnEnter
 	bar:SetScript('OnEnter', OnEnter)
 	bar:SetScript('OnLeave', OnLeave)
 	bar:EnableMouse(false)

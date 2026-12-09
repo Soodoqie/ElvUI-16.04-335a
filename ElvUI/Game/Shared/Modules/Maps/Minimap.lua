@@ -661,8 +661,15 @@ function M:UpdateSettings()
 	local compassBorder = _G.MinimapCompassTexture
 	if classicBorder then
 		classicBorder:ClearAllPoints()
-		classicBorder:SetPoint('TOPRIGHT', Minimap, 0, 0)
-		classicBorder:SetTexCoord(0.165, 0.945, 0.125, 0.90)
+		if _G.ElvUI_Compat335 then
+			-- Native WoW 3.3.5a Minimap.xml: Minimap=140, MinimapBorder=192 at CENTER (-8, -23), full UV (0..1)
+			local sz = M.db.size or 140
+			classicBorder:SetPoint('CENTER', Minimap, 'CENTER', -sz * (8 / 140), -sz * (23 / 140))
+			classicBorder:SetTexCoord(0, 1, 0, 1)
+		else
+			classicBorder:SetPoint('TOPRIGHT', Minimap, 0, 0)
+			classicBorder:SetTexCoord(0.165, 0.945, 0.125, 0.90)
+		end
 
 		if compassBorder then
 			compassBorder:SetAlpha(0)
@@ -674,13 +681,20 @@ function M:UpdateSettings()
 		Minimap.backdrop:Hide()
 
 		if compass then
-			compass:SetScale(classicBorder and 1.35 or 1.09)
-			compass:Show()
-
-			if not classicBorder then
-				compass:Size(M.db.size, M.db.size * 1.05)
+			if _G.ElvUI_Compat335 and classicBorder then
+				local borderSize = (M.db.size or 140) * (192 / 140)
+				compass:SetScale(1)
+				compass:Show()
+				compass:Size(borderSize, borderSize)
 			else
-				compass:Size(M.db.size)
+				compass:SetScale(classicBorder and 1.35 or 1.09)
+				compass:Show()
+
+				if not classicBorder then
+					compass:Size(M.db.size, M.db.size * 1.05)
+				else
+					compass:Size(M.db.size)
+				end
 			end
 		end
 	else

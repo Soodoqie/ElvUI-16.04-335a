@@ -679,14 +679,16 @@ end
 -- Native WoW 3.3.5a Player Aura Header driver (replaces absent SecureAuraHeaderTemplate)
 do
 	local function Aura335_OnEnter(self)
-		if not self:IsVisible() then return end
-		GameTooltip:SetOwner(self, 'ANCHOR_BOTTOMLEFT', -5, -5)
+		if GameTooltip:IsForbidden() or not self:IsVisible() then return end
+		local db = A.db and self.auraType and A.db[self.auraType]
+		GameTooltip:SetOwner(self, (db and db.tooltipAnchorType) or 'ANCHOR_BOTTOMLEFT', (db and db.tooltipAnchorX) or -5, (db and db.tooltipAnchorY) or -5)
 		local unit = (self.header and self.header:GetAttribute('unit')) or 'player'
 		if self.isTempEnchant then
 			GameTooltip:SetInventoryItem('player', self:GetID())
 		else
 			GameTooltip:SetUnitAura(unit, self:GetID(), self.filter)
 		end
+		self.elapsed = 0
 	end
 
 	local function Aura335_OnClick(self, button)
