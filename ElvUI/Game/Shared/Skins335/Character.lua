@@ -61,11 +61,38 @@ local function LoadSkin()
 		S:HandlePortraitFrame(_G.CharacterFrame)
 	end
 
-	if _G.CHARACTERFRAME_SUBFRAMES then
-		for i = 1, #_G.CHARACTERFRAME_SUBFRAMES do
-			SafeHandleTab(_G["CharacterFrameTab"..i])
+	local function EnsureCurrencyTabVisible()
+		local tab5 = _G.CharacterFrameTab5
+		if tab5 then
+			local hasCurrency = (_G.GetCVarBool and _G.GetCVarBool("showTokenFrame"))
+				or (_G.GetCurrencyListSize and (_G.GetCurrencyListSize() or 0) > 0)
+			if hasCurrency then
+				if _G.TokenFrame_LoadUI and not tab5:IsShown() then
+					pcall(_G.TokenFrame_LoadUI)
+				end
+				if not tab5:IsShown() then
+					tab5:Show()
+				end
+			end
+		end
+		local maxTabs = math_max((_G.CHARACTERFRAME_SUBFRAMES and #_G.CHARACTERFRAME_SUBFRAMES) or 5, 8)
+		for i = 1, maxTabs do
+			local tab = _G["CharacterFrameTab"..i]
+			if tab then
+				SafeHandleTab(tab)
+			end
 		end
 	end
+
+	EnsureCurrencyTabVisible()
+	if _G.CharacterFrame and _G.CharacterFrame.HookScript then
+		_G.CharacterFrame:HookScript("OnShow", EnsureCurrencyTabVisible)
+	end
+	local currencyTabWatcher = CreateFrame("Frame")
+	currencyTabWatcher:RegisterEvent("KNOWN_CURRENCY_TYPES_UPDATE")
+	currencyTabWatcher:RegisterEvent("CURRENCY_DISPLAY_UPDATE")
+	currencyTabWatcher:RegisterEvent("PLAYER_ENTERING_WORLD")
+	currencyTabWatcher:SetScript("OnEvent", EnsureCurrencyTabVisible)
 
 	if _G.GearManagerDialog then
 		_G.GearManagerDialog:StripTextures()
@@ -199,6 +226,10 @@ local function LoadSkin()
 			end
 			if tab.backdrop and tab.backdrop.SetInside then
 				tab.backdrop:SetInside(tab, 0, 0)
+			end
+			if tab.SetHitRectInsets then
+				tab:SetHitRectInsets(0, 0, 0, 0)
+				tab.__elvTabHitRect = { 0, 0, 0, 0 }
 			end
 			prev = tab
 			i = i + 1

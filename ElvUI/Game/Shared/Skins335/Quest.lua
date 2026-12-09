@@ -256,10 +256,15 @@ S:AddCallback("Skin_Quest", function()
 			icon:Size(E.PixelMode and 38 or 32)
 			icon:SetDrawLayer("OVERLAY")
 			icon:Point("TOPLEFT", E.PixelMode and 1 or 4, -(E.PixelMode and 1 or 4))
-			S:HandleIcon(icon)
+			S:HandleIcon(icon, true)
+			if not item.backdrop and icon.backdrop then
+				item.backdrop = icon.backdrop
+			end
 
-			count:SetParent(item.backdrop)
-			count:SetDrawLayer("OVERLAY")
+			if count then
+				count:SetParent(item.backdrop or icon.backdrop or item)
+				count:SetDrawLayer("OVERLAY")
+			end
 		end
 	end
 
@@ -269,15 +274,19 @@ S:AddCallback("Skin_Quest", function()
 		if quality then
 			local r, g, b = GetItemQualityColor(quality)
 
-			frame:SetBackdropBorderColor(r, g, b)
-			frame.backdrop:SetBackdropBorderColor(r, g, b)
+			if frame.SetBackdropBorderColor then frame:SetBackdropBorderColor(r, g, b) end
+			if frame.backdrop and frame.backdrop.SetBackdropBorderColor then
+				frame.backdrop:SetBackdropBorderColor(r, g, b)
+			end
 
-			text:SetTextColor(r, g, b)
+			if text then text:SetTextColor(r, g, b) end
 		else
-			frame:SetBackdropBorderColor(unpack(E.media.bordercolor))
-			frame.backdrop:SetBackdropBorderColor(unpack(E.media.bordercolor))
+			if frame.SetBackdropBorderColor then frame:SetBackdropBorderColor(unpack(E.media.bordercolor)) end
+			if frame.backdrop and frame.backdrop.SetBackdropBorderColor then
+				frame.backdrop:SetBackdropBorderColor(unpack(E.media.bordercolor))
+			end
 
-			text:SetTextColor(1, 1, 1)
+			if text then text:SetTextColor(1, 1, 1) end
 		end
 	end
 

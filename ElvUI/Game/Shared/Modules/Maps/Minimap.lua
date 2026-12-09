@@ -57,7 +57,11 @@ local menuList = {
 }
 
 if _G.ElvUI_Compat335 then
-	tinsert(menuList, {text = L["Farm Mode"] or 'Режим фарма', func = function() if E.FarmMode then E:FarmMode() end end })
+	local farmLabel = L["Farm Mode"]
+	if not farmLabel or (farmLabel == 'Farm Mode' and _G.GetLocale and _G.GetLocale() == 'ruRU') then
+		farmLabel = 'Режим фарма'
+	end
+	tinsert(menuList, {text = farmLabel, func = function() if E.FarmMode then E:FarmMode() end end })
 	if _G.BATTLEFIELD_MINIMAP then
 		tinsert(menuList, {text = _G.BATTLEFIELD_MINIMAP, func = function() if _G.ToggleBattlefieldMinimap then _G.ToggleBattlefieldMinimap() end end })
 	end

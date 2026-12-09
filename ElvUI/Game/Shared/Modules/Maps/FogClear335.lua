@@ -1230,6 +1230,7 @@ function FC:Initialize()
 	end
 	E:RegisterChatCommand('fogclear', function() FC:ToggleFogCommand() end)
 	self:UpdateFog()
+	self.Initialized = true
 end
 
 E:RegisterModule(FC:GetName())

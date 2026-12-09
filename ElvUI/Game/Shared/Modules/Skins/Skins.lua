@@ -210,6 +210,20 @@ function S:ClearCheckedTexture(texture)
 end
 
 function S:HandleButtonHighlight(frame, r, g, b)
+	if not frame then return end
+
+	if frame.IsObjectType and frame:IsObjectType('Texture') then
+		if frame.SetTexture then
+			frame:SetTexture(E.Media.Textures.Highlight)
+		end
+		if frame.SetVertexColor then
+			frame:SetVertexColor(r or 0.9, g or 0.9, b or 0.9, 0.3)
+		end
+		return
+	end
+
+	if not frame.CreateTexture then return end
+
 	if frame.SetHighlightTexture then
 		frame:SetHighlightTexture(E.ClearTexture)
 	end
@@ -1221,9 +1235,27 @@ do -- Tab Regions
 			tab:CreateBackdrop(template)
 
 			local spacing = E.Modern and 3 or 10
-			tab.backdrop:Point('TOPLEFT', spacing, E.PixelMode and -1 or -3)
+			local topInset = E.PixelMode and 1 or 3
+			tab.backdrop:Point('TOPLEFT', spacing, -topInset)
 			tab.backdrop:Point('BOTTOMRIGHT', -spacing, 3)
+
+			if _G.ElvUI_Compat335 and tab.SetHitRectInsets then
+				tab:SetHitRectInsets(spacing, spacing, topInset, 3)
+				tab.__elvTabHitRect = { spacing, spacing, topInset, 3 }
+			end
+		elseif _G.ElvUI_Compat335 and tab.SetHitRectInsets then
+			tab:SetHitRectInsets(0, 0, 0, 0)
+			tab.__elvTabHitRect = { 0, 0, 0, 0 }
 		end
+	end
+
+	if _G.ElvUI_Compat335 and _G.PanelTemplates_TabResize then
+		hooksecurefunc('PanelTemplates_TabResize', function(tab)
+			if tab and tab.__elvTabHitRect and tab.SetHitRectInsets then
+				local l, r, t, b = unpack(tab.__elvTabHitRect)
+				tab:SetHitRectInsets(l, r, t, b)
+			end
+		end)
 	end
 end
 

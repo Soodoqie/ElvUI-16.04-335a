@@ -1347,6 +1347,36 @@ do
 			end
 		end
 
+		if _G.ElvUI_Compat335 then
+			-- WoW 3.3.5a: keep currency events on MainMenuBar/MainMenuBarArtFrame so Blizzard
+			-- loads TokenFrame and shows CharacterFrameTab5 (Валюта) cleanly.
+			if _G.MainMenuBar then
+				_G.MainMenuBar:Hide()
+				_G.MainMenuBar:RegisterEvent('KNOWN_CURRENCY_TYPES_UPDATE')
+				_G.MainMenuBar:RegisterEvent('CURRENCY_DISPLAY_UPDATE')
+			end
+			if _G.MainMenuBarArtFrame then
+				_G.MainMenuBarArtFrame:UnregisterAllEvents()
+				_G.MainMenuBarArtFrame:RegisterEvent('KNOWN_CURRENCY_TYPES_UPDATE')
+				_G.MainMenuBarArtFrame:RegisterEvent('CURRENCY_DISPLAY_UPDATE')
+				_G.MainMenuBarArtFrame:Hide()
+				_G.MainMenuBarArtFrame:SetParent(E.HiddenFrame)
+			end
+			for _, barName in ipairs({ 'ShapeshiftBarFrame', 'BonusActionBarFrame', 'PossessBarFrame', 'PetActionBarFrame', 'VehicleMenuBar' }) do
+				local barFrame = _G[barName]
+				if barFrame then
+					barFrame:UnregisterAllEvents()
+					barFrame:Hide()
+					barFrame:SetParent(E.HiddenFrame)
+				end
+			end
+			if E.myclass ~= 'SHAMAN' and _G.MultiCastActionBarFrame then
+				_G.MultiCastActionBarFrame:UnregisterAllEvents()
+				_G.MultiCastActionBarFrame:Hide()
+				_G.MultiCastActionBarFrame:SetParent(E.HiddenFrame)
+			end
+		end
+
 		for name in next, untaintButtons do
 			local index = 1
 			local button = _G[name..index]

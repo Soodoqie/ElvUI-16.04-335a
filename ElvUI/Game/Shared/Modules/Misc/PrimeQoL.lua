@@ -248,6 +248,7 @@ function PQ:Initialize()
 	PQ:RegisterEvent('RAID_ROSTER_UPDATE', UpdateRaidMarkerVisibility)
 	PQ:RegisterEvent('PLAYER_ENTERING_WORLD', UpdateRaidMarkerVisibility)
 	PQ:RegisterEvent('ADDON_LOADED')
+	PQ.Initialized = true
 
 	E:RegisterChatCommand('rmbar', function(msg) PQ:ToggleRaidMarkersCommand(msg) end)
 	E:RegisterChatCommand('raidmarkers', function(msg) PQ:ToggleRaidMarkersCommand(msg) end)

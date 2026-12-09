@@ -169,6 +169,7 @@ local function LoadSkin()
 			end
 			if cover.SetHitRectInsets then
 				cover:SetHitRectInsets(0, 0, 0, 0)
+				cover.__elvTabHitRect = { 0, 0, 0, 0 }
 			end
 
 			if hooksecurefunc then
@@ -323,6 +324,7 @@ local function LoadSkin()
 			end
 			if tab.SetHitRectInsets then
 				tab:SetHitRectInsets(0, 0, 0, 0)
+				tab.__elvTabHitRect = { 0, 0, 0, 0 }
 			end
 
 			if hooksecurefunc then
@@ -395,6 +397,10 @@ local function LoadSkin()
 			if tab.backdrop and tab.backdrop.SetInside then
 				tab.backdrop:SetInside(tab, 0, 0)
 			end
+			if tab.SetHitRectInsets then
+				tab:SetHitRectInsets(0, 0, 0, 0)
+				tab.__elvTabHitRect = { 0, 0, 0, 0 }
+			end
 
 			if tab.HookScript and not tab.isPrimeCoverHooked then
 				tab:HookScript("OnClick", function()
@@ -410,20 +416,51 @@ local function LoadSkin()
 		end
 	end
 
-	SkinPrimeRetinueTab()
-	SkinPrimeRetinueFrame()
+	local function BrightenDarkSpellBookText(obj, depth)
+		if not obj or depth > 4 then return end
+		if obj == SpellBookFrame.backdrop or obj == _G["SpellBookFrameSearchBox"] then return end
+		if obj.GetNumRegions then
+			for i = 1, obj:GetNumRegions() do
+				local region = select(i, obj:GetRegions())
+				if region and region.IsObjectType and region:IsObjectType("FontString") and region.GetTextColor and region.SetTextColor then
+					local r, g, b = region:GetTextColor()
+					if r and g and b then
+						local lum = 0.299 * r + 0.587 * g + 0.114 * b
+						if lum < 0.45 then
+							region:SetTextColor(0.88, 0.86, 0.80)
+						end
+					end
+				end
+			end
+		end
+		if obj.GetNumChildren then
+			for i = 1, obj:GetNumChildren() do
+				local child = select(i, obj:GetChildren())
+				if child and child ~= SpellBookFrame.backdrop then
+					local cname = child.GetName and child:GetName()
+					if not (type(cname) == "string" and (cname:find("^SpellBookFrameTabButton%d+$") or cname == "PrimeRetinueTab" or cname == "PrimeRetinueTabCover")) then
+						BrightenDarkSpellBookText(child, depth + 1)
+					end
+				end
+			end
+		end
+	end
+
+	local function RefreshSpellBookVisuals()
+		SkinPrimeRetinueTab()
+		SkinPrimeRetinueTabCover()
+		SkinPrimeRetinueFrame()
+		BrightenDarkSpellBookText(SpellBookFrame, 0)
+	end
+
+	RefreshSpellBookVisuals()
 	if SpellBookFrame and SpellBookFrame.HookScript and not SpellBookFrame.isPrimeRetinueHooked then
-		SpellBookFrame:HookScript("OnShow", function()
-			SkinPrimeRetinueTab()
-			SkinPrimeRetinueTabCover()
-			SkinPrimeRetinueFrame()
-		end)
+		SpellBookFrame:HookScript("OnShow", RefreshSpellBookVisuals)
 		if hooksecurefunc and type(SpellBookFrame_Update) == "function" then
-			hooksecurefunc("SpellBookFrame_Update", function()
-				SkinPrimeRetinueTab()
-				SkinPrimeRetinueTabCover()
-				SkinPrimeRetinueFrame()
-			end)
+			hooksecurefunc("SpellBookFrame_Update", RefreshSpellBookVisuals)
+		end
+		if hooksecurefunc and type(_G.SpellBook_UpdateProfTab) == "function" then
+			hooksecurefunc("SpellBook_UpdateProfTab", RefreshSpellBookVisuals)
 		end
 		SpellBookFrame.isPrimeRetinueHooked = true
 	end
