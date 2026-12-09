@@ -92,8 +92,12 @@ function AFK:SetAnimation(key)
 
 	if _G.ElvUI_Compat335 then
 		model:SetFacing(options.facing or 6)
-		model.animTime = 0
 		model.animSeq = options.id or 67
+		if model.SetSequence then
+			model:SetSequence(model.animSeq)
+		elseif model.SetSequenceTime then
+			model:SetSequenceTime(model.animSeq, 0)
+		end
 		return
 	end
 
@@ -134,6 +138,13 @@ function AFK:SetAFK(status)
 		end
 
 		AFK:SetAnimation('wave')
+		if _G.ElvUI_Compat335 and _G.C_Timer and _G.C_Timer.After and bottom.model then
+			_G.C_Timer.After(0.05, function()
+				if AFK.isAFK and bottom.model and not bottom.model.isIdle and bottom.model.animSeq and bottom.model.SetSequence then
+					bottom.model:SetSequence(bottom.model.animSeq)
+				end
+			end)
+		end
 
 		AFK.startTime = GetTime()
 		AFK.timer = AFK:ScheduleRepeatingTimer('UpdateTimer', 1)
@@ -151,6 +162,13 @@ function AFK:SetAFK(status)
 		AFK:CameraSpin()
 		AFK:CancelTimer(AFK.timer)
 		AFK:CancelTimer(AFK.animTimer)
+
+		if _G.ElvUI_Compat335 and bottom.model then
+			bottom.model.isIdle = true
+			if bottom.model.SetSequence then
+				bottom.model:SetSequence(0)
+			end
+		end
 
 		bottom.time:SetText('00:00')
 		chat:UnregisterAllEvents()
@@ -312,12 +330,13 @@ function AFK:Model_OnUpdate(elapsed)
 	if self.isIdle then return end
 
 	if _G.ElvUI_Compat335 then
-		self.animTime = (self.animTime or 0) + ((elapsed or 0) * 1000)
-		if self.SetSequenceTime then
-			self:SetSequenceTime(self.animSeq or 67, self.animTime)
-		end
-		if self.animTime >= ((self.duration or 3) * 1000) then
-			if self.SetSequenceTime then
+		-- Use native 3.3.5a SetSequence(id) once in SetAnimation rather than per-frame SetSequenceTime,
+		-- which causes looping animations like Dance (69) to glitch/play at hyper-speed on 3.3.5a.
+		local timePassed = GetTime() - (self.startTime or 0)
+		if timePassed >= (self.duration or 3) then
+			if self.SetSequence then
+				self:SetSequence(0)
+			elseif self.SetSequenceTime then
 				self:SetSequenceTime(0, 0)
 			end
 			self.isIdle = true
